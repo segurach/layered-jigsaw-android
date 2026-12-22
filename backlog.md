@@ -66,25 +66,25 @@ Ce backlog suit la **séquence en 6 phases** (`cadre-projet-ia`) et respecte le 
 
 ## Phase 4 : Assemblage Atomique de l'Interface (MVI + Compose)
 
-* [ ] **Tâche 4.1 : Écran Sélection de Personnages (Carrousel Slide & Scroll + Halo)**
+* [x] **Tâche 4.1 : Écran Sélection de Personnages (Carrousel Slide & Scroll + Halo)**
   * **Fichiers concernés :** [CharacterSelectorScreen.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/characters/CharacterSelectorScreen.kt), [CharacterCard.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/characters/CharacterCard.kt), [CharacterSelectorViewModel.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/characters/CharacterSelectorViewModel.kt)
   * **Objectif :** Construire le hub carrousel (`HorizontalPager`) avec mise à l'échelle au focus, progression en étoiles, halo doux et ergonomie Slide & Scroll (Règle 2).
   * **Prompt Antigravity :**
     > "Implémente l'écran `CharacterSelectorScreen` en MVI strict (`UiState`/`UiIntent`/`UiEvent`), découpé en composables atomiques (< 180 lignes), avec `HorizontalPager`, effet d'échelle au centre, `collectAsStateWithLifecycle()`, et accès caché au `DiagnosticScreen` en `debug`/`staging`."
 
-* [ ] **Tâche 4.2 : Écran Galerie de Niveaux & Popup de Sélection de Rang**
+* [x] **Tâche 4.2 : Écran Galerie de Niveaux & Popup de Sélection de Rang**
   * **Fichiers concernés :** [GalleryScreen.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/gallery/GalleryScreen.kt), [LevelTile.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/gallery/LevelTile.kt), [LevelDetailSheet.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/gallery/LevelDetailSheet.kt), [GalleryViewModel.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/gallery/GalleryViewModel.kt)
   * **Objectif :** Afficher la grille de niveaux (1–7) avec états verrouillé/débloqué, animations d'étoiles en cascade (`PendingRewards`), feuille modale de choix de rang (Bronze/Argent/Or) et bouton Mode Musée pour les niveaux terminés.
   * **Prompt Antigravity :**
     > "Implémente `GalleryScreen`, `LevelTile` (compatible Slide & Scroll via `.clickable`), `LevelDetailSheet` (ModalBottomSheet Material 3 pour choisir Bronze/Argent/Or ou revoir le Mode Musée) et `GalleryViewModel` avec gestion des animations `PendingRewards`."
 
-* [ ] **Tâche 4.3 : Plateau de Puzzle 2D (`Canvas` Compose), Caméra Pinch/Pan & Decks**
+* [x] **Tâche 4.3 : Plateau de Puzzle 2D (`Canvas` Compose), Caméra Pinch/Pan & Decks**
   * **Fichiers concernés :** [PuzzleScreen.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/PuzzleScreen.kt), [PuzzleBoardCanvas.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/PuzzleBoardCanvas.kt), [CameraTransformState.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/CameraTransformState.kt), [DeckRail.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/DeckRail.kt), [PuzzleHud.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/PuzzleHud.kt), [PuzzleViewModel.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/PuzzleViewModel.kt)
   * **Objectif :** Implémenter le plateau interactif 3 couches sur `Canvas` Compose : pan 1 doigt, pinch-to-zoom 2 doigts, drag de pièce/cluster avec ombre portée, particules de snap, pile de 3 decks, aides (Ghost, Aim Assist, Auto-Zoom) et auto-save debounced.
   * **Prompt Antigravity :**
     > "Implémente l'écran `PuzzleScreen` découpé en modules atomiques (< 200 lignes chacun) : `CameraTransformState`, `PuzzleBoardCanvas` (rendu des 3 couches, grille, pièces, clusters, ghost, particules), `DeckRail` (3 decks verrouillables), `PuzzleHud` (boutons auto-hide + lock) et `PuzzleViewModel` MVI connecté aux Use Cases du domaine."
 
-* [ ] **Tâche 4.4 : Moteur Audio Adaptatif 3 Couches & Écran Mode Musée (Media3 ExoPlayer)**
+* [x] **Tâche 4.4 : Moteur Audio Adaptatif 3 Couches & Écran Mode Musée (Media3 ExoPlayer)**
   * **Fichiers concernés :** [AdaptiveAudioEngine.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/core/audio/AdaptiveAudioEngine.kt), [MuseumScreen.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/museum/MuseumScreen.kt)
   * **Objectif :** Jouer les 3 couches musicales en fondu progressif, les SFX (`SoundPool` avec pitch seedé) et la cinématique vidéo `.mp4` en boucle via Media3 `ExoPlayer` avec nettoyage strict dans `DisposableEffect` (Règle 4).
   * **Prompt Antigravity :**

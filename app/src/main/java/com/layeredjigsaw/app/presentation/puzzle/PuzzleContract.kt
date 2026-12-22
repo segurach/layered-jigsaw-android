@@ -1,0 +1,71 @@
+package com.layeredjigsaw.app.presentation.puzzle
+
+import com.layeredjigsaw.app.domain.model.AlphaMask
+import com.layeredjigsaw.app.domain.model.BoardPoint
+import com.layeredjigsaw.app.domain.model.DifficultyRank
+import com.layeredjigsaw.app.domain.model.GeneratedPuzzle
+import com.layeredjigsaw.app.domain.model.LayerId
+import com.layeredjigsaw.app.domain.model.LevelDefinition
+
+data class SnapBurst(
+    val id: Long,
+    val center: BoardPoint,
+    val createdAtMillis: Long
+)
+
+data class PuzzleState(
+    val isLoading: Boolean = true,
+    val level: LevelDefinition? = null,
+    val rank: DifficultyRank = DifficultyRank.BRONZE,
+    val puzzle: GeneratedPuzzle? = null,
+    val boardWidth: Float = DEFAULT_BOARD_SIZE,
+    val boardHeight: Float = DEFAULT_BOARD_SIZE,
+    val draggedClusterId: String? = null,
+    val ghostActive: Boolean = false,
+    val ghostCharges: Int = DEFAULT_ASSIST_CHARGES,
+    val aimActive: Boolean = false,
+    val aimCharges: Int = DEFAULT_ASSIST_CHARGES,
+    val autoZoomEnabled: Boolean = false,
+    val hudLocked: Boolean = false,
+    val showRetryDialog: Boolean = false,
+    val snapBursts: List<SnapBurst> = emptyList()
+) {
+    companion object {
+        const val DEFAULT_BOARD_SIZE = 900f
+        const val DEFAULT_ASSIST_CHARGES = 3
+    }
+}
+
+sealed interface PuzzleIntent {
+    data class InitializeBoard(
+        val boardWidth: Float,
+        val boardHeight: Float,
+        val alphaMask: AlphaMask
+    ) : PuzzleIntent
+
+    data class DrawFromDeck(
+        val layer: LayerId,
+        val dropPosition: BoardPoint
+    ) : PuzzleIntent
+
+    data class StartDragCluster(val clusterId: String) : PuzzleIntent
+    data class MoveDraggedCluster(val delta: BoardPoint) : PuzzleIntent
+    data object EndDragCluster : PuzzleIntent
+    data object TriggerGhost : PuzzleIntent
+    data object TriggerAim : PuzzleIntent
+    data object ToggleAutoZoom : PuzzleIntent
+    data object ToggleHudLock : PuzzleIntent
+    data object RequestRetry : PuzzleIntent
+    data object DismissRetry : PuzzleIntent
+    data object ConfirmRetry : PuzzleIntent
+    data object NavigateBack : PuzzleIntent
+}
+
+sealed interface PuzzleEvent {
+    data object HapticSnap : PuzzleEvent
+    data object HapticMerge : PuzzleEvent
+    data object LayerCompleted : PuzzleEvent
+    data class FocusCameraOn(val target: BoardPoint) : PuzzleEvent
+    data class NavigateToMuseum(val levelId: String) : PuzzleEvent
+    data object NavigateBack : PuzzleEvent
+}

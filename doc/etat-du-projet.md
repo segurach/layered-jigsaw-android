@@ -1,7 +1,7 @@
 # État du Projet — Layered Jigsaw (Android Natif)
 
 **Dernière mise à jour :** 2026-12-22
-**Phase en cours :** Phase 3 (Terminée ✅) → Prêt pour **Phase 4 : Assemblage Atomique de l'Interface (MVI + Compose)** (Tâche 4.1)
+**Phase en cours :** Phase 4 (Terminée ✅) → Prêt pour **Phase 5 : Performance, Monétisation (AdMob) & CI/CD Play Store** (Tâche 5.1) — **App jouable de bout en bout !**
 
 ---
 
@@ -12,8 +12,8 @@
 | **Phase 1 : Specs & Assets** | ✅ Terminée | `AGENTS.md`, specs fonctionnelles, inventaire des assets, `backlog.md` créés. |
 | **Phase 2 : Armure IA, Gradle, Splash, Logging & i18n** | ✅ Terminée | Tâches 2.1, 2.2 & 2.3 ✅ (Gradle 8.14.3, ktlint/detekt/lint, Thème Papier Crème `#F9F7F2`, Boot Splash fluide, i18n FR/EN, `LogFileStore` + `FileLoggingTree` + `DiagnosticScreen` + tests JUnit5). |
 | **Phase 3 : Domaine Pur, RNG Seedé & Persistance** | ✅ Terminée | Tâches 3.1 à 3.4 ✅ (Domaine pur, génération seedée, snap/clustering, déblocage 1–7, `LevelCatalogParser`, DataStore, assets WebP/MP4/MP3/VectorDrawables optimisés ~4,5 Mo + tests JUnit5). |
-| **Phase 4 : Assemblage Atomique (MVI + Compose)** | ⏳ À démarrer | Prochaine étape : Tâche 4.1 (`CharacterSelectorScreen` carrousel Slide & Scroll + MVI + accès Diagnostic). |
-| **Phase 5 : Performance, Monétisation & CI/CD** | ⬜ En attente | Cache Bitmap, AGSL/fallback, AdMob Rewarded, GitHub Actions AAB. |
+| **Phase 4 : Assemblage Atomique (MVI + Compose)** | ✅ Terminée | Tâches 4.1 à 4.4 ✅ (Personnages, Galerie, Plateau Canvas 2D 3 couches + Decks + HUD + Auto-Save, Audio adaptatif 3 couches + SoundPool, Mode Musée Media3 ExoPlayer + tests). |
+| **Phase 5 : Performance, Monétisation & CI/CD** | ⏳ À démarrer | Prochaine étape : Tâche 5.1 (Cache Bitmap LRU, décodage hors-UI & effets AGSL API 33+ avec fallback API 26–32). |
 | **Phase 6 : Auto-Audit & Release Play Store** | ⬜ En attente | Revue critique, tests UI, validation AAB final. |
 
 ---

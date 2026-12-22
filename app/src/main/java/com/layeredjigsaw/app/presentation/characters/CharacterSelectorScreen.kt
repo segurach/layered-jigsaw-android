@@ -1,0 +1,160 @@
+package com.layeredjigsaw.app.presentation.characters
+
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.util.lerp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.layeredjigsaw.app.BuildConfig
+import com.layeredjigsaw.app.R
+import kotlin.math.absoluteValue
+
+private const val MIN_PAGE_SCALE = 0.88f
+private const val MIN_PAGE_ALPHA = 0.65f
+
+@Composable
+fun CharacterSelectorScreen(
+    viewModel: CharacterSelectorViewModel,
+    onNavigateToGallery: (String) -> Unit,
+    onNavigateToDiagnostics: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is CharacterSelectorEvent.NavigateToGallery -> onNavigateToGallery(event.characterId)
+                CharacterSelectorEvent.NavigateToDiagnostics -> onNavigateToDiagnostics()
+            }
+        }
+    }
+
+    Scaffold(
+        modifier = modifier.fillMaxSize(),
+        containerColor = MaterialTheme.colorScheme.background
+    ) { innerPadding ->
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(innerPadding)
+                .padding(vertical = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.SpaceBetween
+        ) {
+            CharacterSelectorHeader()
+
+            Box(
+                modifier = Modifier
+                    .weight(1f)
+                    .fillMaxWidth(),
+                contentAlignment = Alignment.Center
+            ) {
+                if (state.isLoading) {
+                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                } else if (state.characters.isNotEmpty()) {
+                    CharacterCarousel(
+                        characters = state.characters,
+                        onSelectCharacter = { id ->
+                            viewModel.handleIntent(CharacterSelectorIntent.SelectCharacter(id))
+                        }
+                    )
+                }
+            }
+
+            VersionFooter(
+                onVersionTap = { viewModel.handleIntent(CharacterSelectorIntent.OnVersionTap) }
+            )
+        }
+    }
+}
+
+@Composable
+private fun CharacterSelectorHeader() {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier.padding(horizontal = 24.dp)
+    ) {
+        Text(
+            text = stringResource(id = R.string.app_name),
+            style = MaterialTheme.typography.displaySmall,
+            color = MaterialTheme.colorScheme.onBackground
+        )
+        Spacer(modifier = Modifier.height(6.dp))
+        Text(
+            text = stringResource(id = R.string.characters_title),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.onSurfaceVariant
+        )
+    }
+}
+
+@Composable
+private fun CharacterCarousel(characters: List<CharacterCardUiModel>, onSelectCharacter: (String) -> Unit) {
+    val pagerState = rememberPagerState(pageCount = { characters.size })
+
+    HorizontalPager(
+        state = pagerState,
+        contentPadding = PaddingValues(horizontal = 44.dp),
+        pageSpacing = 12.dp,
+        modifier = Modifier.fillMaxWidth()
+    ) { page ->
+        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+            .absoluteValue
+            .coerceIn(0f, 1f)
+        val focusFraction = 1f - pageOffset
+        val scale = lerp(MIN_PAGE_SCALE, 1f, focusFraction)
+        val alphaValue = lerp(MIN_PAGE_ALPHA, 1f, focusFraction)
+        val character = characters[page]
+
+        CharacterCard(
+            character = character,
+            focusFraction = focusFraction,
+            onClick = { onSelectCharacter(character.id) },
+            modifier = Modifier
+                .fillMaxWidth()
+                .graphicsLayer {
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = alphaValue
+                }
+        )
+    }
+}
+
+@Composable
+private fun VersionFooter(onVersionTap: () -> Unit) {
+    Text(
+        text = stringResource(
+            id = R.string.app_version_format,
+            BuildConfig.VERSION_NAME,
+            BuildConfig.BUILD_ENV
+        ),
+        style = MaterialTheme.typography.labelSmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        modifier = Modifier
+            .clickable(onClick = onVersionTap)
+            .padding(horizontal = 16.dp, vertical = 12.dp)
+    )
+}

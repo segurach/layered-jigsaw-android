@@ -1,6 +1,7 @@
 package com.layeredjigsaw.app
 
 import android.app.Application
+import com.layeredjigsaw.app.core.di.AppContainer
 import com.layeredjigsaw.app.core.logging.FileLoggingTree
 import com.layeredjigsaw.app.core.logging.LogFileStore
 import java.io.File
@@ -8,17 +9,24 @@ import timber.log.Timber
 
 class LayeredJigsawApp : Application() {
 
-    var logFileStore: LogFileStore? = null
+    lateinit var container: AppContainer
         private set
 
     override fun onCreate() {
         super.onCreate()
-        if (BuildConfig.ENABLE_DIAGNOSTICS) {
-            val store = LogFileStore(logsDirectory = File(filesDir, LOGS_DIRECTORY_NAME))
-            logFileStore = store
-            Timber.plant(FileLoggingTree(store))
-            Timber.i("LayeredJigsaw initialized (env=%s, version=%s)", BuildConfig.BUILD_ENV, BuildConfig.VERSION_NAME)
+        val store = if (BuildConfig.ENABLE_DIAGNOSTICS) {
+            LogFileStore(logsDirectory = File(filesDir, LOGS_DIRECTORY_NAME)).also {
+                Timber.plant(FileLoggingTree(it))
+                Timber.i(
+                    "LayeredJigsaw initialized (env=%s, version=%s)",
+                    BuildConfig.BUILD_ENV,
+                    BuildConfig.VERSION_NAME
+                )
+            }
+        } else {
+            null
         }
+        container = AppContainer(applicationContext = this, logFileStore = store)
     }
 
     companion object {

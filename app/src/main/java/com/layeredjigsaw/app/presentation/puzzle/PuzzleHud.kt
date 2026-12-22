@@ -1,0 +1,222 @@
+package com.layeredjigsaw.app.presentation.puzzle
+
+import androidx.annotation.DrawableRes
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
+
+@Composable
+fun PuzzleTopHud(
+    levelTitle: String,
+    activeLayerIndex: Int,
+    hudLocked: Boolean,
+    onBack: () -> Unit,
+    onToggleLock: () -> Unit,
+    onRequestRetry: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    Surface(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        shape = MaterialTheme.shapes.large,
+        color = extendedColors.paperCard.copy(alpha = 0.94f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 3.dp
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            IconButton(onClick = onBack) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_hud_close),
+                    contentDescription = stringResource(id = R.string.action_back),
+                    tint = MaterialTheme.colorScheme.onSurface
+                )
+            }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Text(
+                    text = levelTitle,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(id = R.string.puzzle_layer_indicator, activeLayerIndex + 1),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                IconButton(onClick = onToggleLock) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_hud_lock),
+                        contentDescription = stringResource(
+                            id = if (hudLocked) R.string.puzzle_hud_unlock else R.string.puzzle_hud_lock
+                        ),
+                        tint = if (hudLocked) {
+                            extendedColors.rankGold
+                        } else {
+                            MaterialTheme.colorScheme.onSurfaceVariant
+                        }
+                    )
+                }
+                IconButton(onClick = onRequestRetry) {
+                    Icon(
+                        painter = painterResource(id = R.drawable.ic_hud_retry),
+                        contentDescription = stringResource(id = R.string.action_retry),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun PuzzleAssistBar(
+    state: PuzzleState,
+    onTriggerGhost: () -> Unit,
+    onTriggerAim: () -> Unit,
+    onToggleAutoZoom: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    Surface(
+        modifier = modifier.padding(bottom = 16.dp),
+        shape = MaterialTheme.shapes.extraLarge,
+        color = extendedColors.paperCard.copy(alpha = 0.95f),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
+        shadowElevation = 4.dp
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            AssistActionChip(
+                iconRes = R.drawable.ic_hud_ghost,
+                contentDescription = stringResource(id = R.string.puzzle_assist_ghost),
+                badgeText = state.ghostCharges.toString(),
+                isActive = state.ghostActive,
+                enabled = state.ghostCharges > 0 && !state.ghostActive,
+                onClick = onTriggerGhost
+            )
+            AssistActionChip(
+                iconRes = R.drawable.ic_hud_aim,
+                contentDescription = stringResource(id = R.string.puzzle_assist_aim),
+                badgeText = state.aimCharges.toString(),
+                isActive = state.aimActive,
+                enabled = state.aimCharges > 0 && !state.aimActive,
+                onClick = onTriggerAim
+            )
+            AssistActionChip(
+                iconRes = R.drawable.ic_hud_zoom,
+                contentDescription = stringResource(id = R.string.puzzle_assist_auto_zoom),
+                badgeText = null,
+                isActive = state.autoZoomEnabled,
+                enabled = true,
+                onClick = onToggleAutoZoom
+            )
+        }
+    }
+}
+
+@Composable
+private fun AssistActionChip(
+    @DrawableRes iconRes: Int,
+    contentDescription: String,
+    badgeText: String?,
+    isActive: Boolean,
+    enabled: Boolean,
+    onClick: () -> Unit
+) {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    Surface(
+        modifier = Modifier
+            .clip(MaterialTheme.shapes.medium)
+            .clickable(enabled = enabled, onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        color = if (isActive) extendedColors.rankGoldContainer else extendedColors.paperIvory,
+        border = BorderStroke(
+            width = 1.dp,
+            color = if (isActive) extendedColors.rankGold else MaterialTheme.colorScheme.outlineVariant
+        )
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = iconRes),
+                contentDescription = contentDescription,
+                tint = if (enabled || isActive) {
+                    MaterialTheme.colorScheme.onSurface
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                },
+                modifier = Modifier.size(20.dp)
+            )
+            if (badgeText != null) {
+                Text(
+                    text = badgeText,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
+        }
+    }
+}
+
+@Composable
+fun PuzzleRetryDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(id = R.string.puzzle_retry_confirm_title)) },
+        text = { Text(text = stringResource(id = R.string.puzzle_retry_confirm_message)) },
+        confirmButton = {
+            TextButton(onClick = onConfirm) {
+                Text(text = stringResource(id = R.string.action_confirm))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(id = R.string.action_cancel))
+            }
+        }
+    )
+}

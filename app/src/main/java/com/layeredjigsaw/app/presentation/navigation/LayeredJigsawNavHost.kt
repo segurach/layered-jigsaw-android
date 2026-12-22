@@ -1,0 +1,177 @@
+package com.layeredjigsaw.app.presentation.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.navigation.NavGraphBuilder
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.layeredjigsaw.app.core.di.AppContainer
+import com.layeredjigsaw.app.core.logging.DiagnosticScreen
+import com.layeredjigsaw.app.domain.model.DifficultyRank
+import com.layeredjigsaw.app.presentation.characters.CharacterSelectorScreen
+import com.layeredjigsaw.app.presentation.characters.CharacterSelectorViewModel
+import com.layeredjigsaw.app.presentation.gallery.GalleryScreen
+import com.layeredjigsaw.app.presentation.gallery.GalleryViewModel
+import com.layeredjigsaw.app.presentation.museum.MuseumScreen
+import com.layeredjigsaw.app.presentation.museum.MuseumViewModel
+import com.layeredjigsaw.app.presentation.puzzle.PuzzleScreen
+import com.layeredjigsaw.app.presentation.puzzle.PuzzleUseCases
+import com.layeredjigsaw.app.presentation.puzzle.PuzzleViewModel
+
+private const val ROUTE_CHARACTERS = "characters"
+private const val ROUTE_GALLERY = "gallery/{characterId}"
+private const val ROUTE_PUZZLE = "puzzle/{levelId}/{rank}"
+private const val ROUTE_MUSEUM = "museum/{levelId}"
+private const val ROUTE_DIAGNOSTIC = "diagnostic"
+private const val ARG_CHARACTER_ID = "characterId"
+private const val ARG_LEVEL_ID = "levelId"
+private const val ARG_RANK = "rank"
+
+@Composable
+fun LayeredJigsawNavHost(appContainer: AppContainer, modifier: Modifier = Modifier) {
+    val navController = rememberNavController()
+
+    NavHost(
+        navController = navController,
+        startDestination = ROUTE_CHARACTERS,
+        modifier = modifier
+    ) {
+        charactersRoute(appContainer, navController)
+        galleryRoute(appContainer, navController)
+        puzzleRoute(appContainer, navController)
+        museumRoute(appContainer, navController)
+        diagnosticRoute(appContainer, navController)
+    }
+}
+
+private fun NavGraphBuilder.charactersRoute(appContainer: AppContainer, navController: NavHostController) {
+    composable(ROUTE_CHARACTERS) {
+        val viewModel: CharacterSelectorViewModel = viewModel(
+            factory = CharacterSelectorViewModel.factory(
+                levelRepository = appContainer.levelRepository,
+                progressRepository = appContainer.progressRepository,
+                diagnosticsEnabled = appContainer.diagnosticsEnabled
+            )
+        )
+        CharacterSelectorScreen(
+            viewModel = viewModel,
+            onNavigateToGallery = { characterId -> navController.navigate("gallery/$characterId") },
+            onNavigateToDiagnostics = {
+                if (appContainer.logFileStore != null) {
+                    navController.navigate(ROUTE_DIAGNOSTIC)
+                }
+            }
+        )
+    }
+}
+
+private fun NavGraphBuilder.galleryRoute(appContainer: AppContainer, navController: NavHostController) {
+    composable(
+        route = ROUTE_GALLERY,
+        arguments = listOf(navArgument(ARG_CHARACTER_ID) { type = NavType.StringType })
+    ) { backStackEntry ->
+        val characterId = backStackEntry.arguments?.getString(ARG_CHARACTER_ID).orEmpty()
+        val viewModel: GalleryViewModel = viewModel(
+            factory = GalleryViewModel.factory(
+                characterId = characterId,
+                levelRepository = appContainer.levelRepository,
+                progressRepository = appContainer.progressRepository,
+                computeUnlockStatus = appContainer.computeUnlockStatusUseCase
+            )
+        )
+        GalleryScreen(
+            viewModel = viewModel,
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToPuzzle = { levelId, rank ->
+                navController.navigate("puzzle/$levelId/${rank.name}")
+            },
+            onNavigateToMuseum = { levelId ->
+                navController.navigate("museum/$levelId")
+            }
+        )
+    }
+}
+
+private fun NavGraphBuilder.puzzleRoute(appContainer: AppContainer, navController: NavHostController) {
+    composable(
+        route = ROUTE_PUZZLE,
+        arguments = listOf(
+            navArgument(ARG_LEVEL_ID) { type = NavType.StringType },
+            navArgument(ARG_RANK) { type = NavType.StringType }
+        )
+    ) { backStackEntry ->
+        val levelId = backStackEntry.arguments?.getString(ARG_LEVEL_ID).orEmpty()
+        val rankName = backStackEntry.arguments?.getString(ARG_RANK).orEmpty()
+        val rank = DifficultyRank.entries.firstOrNull { it.name == rankName } ?: DifficultyRank.BRONZE
+        val useCases = PuzzleUseCases(
+            generatePuzzle = appContainer.generatePuzzleUseCase,
+            snapAndCluster = appContainer.snapAndClusterUseCase,
+            validateLayer = appContainer.validateLayerCompletionUseCase,
+            computeUnlockStatus = appContainer.computeUnlockStatusUseCase
+        )
+        val viewModel: PuzzleViewModel = viewModel(
+            factory = PuzzleViewModel.factory(
+                levelId = levelId,
+                rank = rank,
+                levelRepository = appContainer.levelRepository,
+                progressRepository = appContainer.progressRepository,
+                sessionRepository = appContainer.sessionRepository,
+                useCases = useCases
+            )
+        )
+        PuzzleScreen(
+            viewModel = viewModel,
+            layerLoader = appContainer.puzzleLayerLoader,
+            audioEngine = appContainer.audioEngine,
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToMuseum = { completedLevelId ->
+                navController.navigate("museum/$completedLevelId") {
+                    popUpTo(ROUTE_PUZZLE) { inclusive = true }
+                }
+            }
+        )
+    }
+}
+
+private fun NavGraphBuilder.museumRoute(appContainer: AppContainer, navController: NavHostController) {
+    composable(
+        route = ROUTE_MUSEUM,
+        arguments = listOf(navArgument(ARG_LEVEL_ID) { type = NavType.StringType })
+    ) { backStackEntry ->
+        val levelId = backStackEntry.arguments?.getString(ARG_LEVEL_ID).orEmpty()
+        val viewModel: MuseumViewModel = viewModel(
+            factory = MuseumViewModel.factory(
+                levelId = levelId,
+                levelRepository = appContainer.levelRepository,
+                progressRepository = appContainer.progressRepository,
+                computeUnlockStatus = appContainer.computeUnlockStatusUseCase
+            )
+        )
+        MuseumScreen(
+            viewModel = viewModel,
+            onNavigateToNextLevel = { nextLevelId, rank ->
+                navController.navigate("puzzle/$nextLevelId/${rank.name}") {
+                    popUpTo(ROUTE_MUSEUM) { inclusive = true }
+                }
+            },
+            onNavigateToGallery = { navController.popBackStack() }
+        )
+    }
+}
+
+private fun NavGraphBuilder.diagnosticRoute(appContainer: AppContainer, navController: NavHostController) {
+    composable(ROUTE_DIAGNOSTIC) {
+        val store = appContainer.logFileStore
+        if (store != null) {
+            DiagnosticScreen(
+                logFileStore = store,
+                onBack = { navController.popBackStack() }
+            )
+        }
+    }
+}
