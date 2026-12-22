@@ -38,25 +38,25 @@ Ce backlog suit la **séquence en 6 phases** (`cadre-projet-ia`) et respecte le 
 
 ## Phase 3 : Couche Domaine Pure, RNG Seedé, Validation & Persistance
 
-* [ ] **Tâche 3.1 : Modèles de domaine purs & Générateur de puzzle déterministe seedé (Règle 3)**
+* [x] **Tâche 3.1 : Modèles de domaine purs & Générateur de puzzle déterministe seedé (Règle 3)**
   * **Fichiers concernés :** [PuzzleModels.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/domain/model/PuzzleModels.kt), [GeneratePuzzleUseCase.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/domain/usecase/GeneratePuzzleUseCase.kt), [GeneratePuzzleUseCaseTest.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/test/java/com/layeredjigsaw/app/domain/usecase/GeneratePuzzleUseCaseTest.kt)
   * **Objectif :** Modéliser `DifficultyRank` (3×3, 5×5, 8×8), `PuzzlePiece`, `LayerId`, `GridCoord`, `PieceCluster` en Kotlin pur (0 import `android.*`) et générer les pièces actives (alpha-skipping) + deck mélangé avec `kotlin.random.Random(seed)`.
   * **Prompt Antigravity :**
     > "Crée les modèles immuables du domaine et `GeneratePuzzleUseCase(seed: Long)` en Kotlin pur : calcul de la grille selon `DifficultyRank`, filtrage des cellules vides via une abstraction `AlphaMask`, calcul des bordures externes et mélange déterministe du deck via `Random(seed)`. Écris la suite de tests unitaires JUnit5 vérifiant la reproductibilité exacte à graine identique."
 
-* [ ] **Tâche 3.2 : Logique pure de Snap, Clustering et Validation de couche**
+* [x] **Tâche 3.2 : Logique pure de Snap, Clustering et Validation de couche**
   * **Fichiers concernés :** [SnapAndClusterUseCase.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/domain/usecase/SnapAndClusterUseCase.kt), [SnapAndClusterUseCaseTest.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/test/java/com/layeredjigsaw/app/domain/usecase/SnapAndClusterUseCaseTest.kt)
   * **Objectif :** Implémenter en logique pure le snap sur cible, la fusion de groupes voisins (`Manhattan == 1`, seuil 10 % de la largeur de pièce), la mise à jour du périmètre et la détection de fin de couche / victoire.
   * **Prompt Antigravity :**
     > "Implémente `SnapAndClusterUseCase` et `ValidateLayerCompletionUseCase` en Kotlin pur : snap individuel et par cluster, fusion transitive de clusters voisins, verrouillage des pièces atteignant leur cible et détection de fin de couche. Couvre tous les cas limites avec des tests unitaires JUnit5."
 
-* [ ] **Tâche 3.3 : Règles de progression hiérarchique, Catalogue JSON validé & Persistance DataStore**
+* [x] **Tâche 3.3 : Règles de progression hiérarchique, Catalogue JSON validé & Persistance DataStore**
   * **Fichiers concernés :** [ComputeUnlockStatusUseCase.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/domain/usecase/ComputeUnlockStatusUseCase.kt), [LevelCatalogParser.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/data/catalog/LevelCatalogParser.kt), [DataStoreProgressRepository.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/data/persistence/DataStoreProgressRepository.kt)
   * **Objectif :** Implémenter les règles de déblocage (niveaux 1–5 ≥ 1★, niveau 6 ≥ 2★ sur 1–5, niveau 7 = 3★ sur 1–6), les `PendingRewards`, la lecture/validation stricte du catalogue JSON et la sauvegarde de progression + session DataStore.
   * **Prompt Antigravity :**
     > "Implémente `ComputeUnlockStatusUseCase` (avec tests JUnit5 exhaustifs sur les niveaux 1–7 et `PendingRewards`), le parseur strict `LevelCatalogParser` (normalisation avec valeurs par défaut saines, zéro cast aveugle) et les dépôts DataStore pour la progression et la session en cours."
 
-* [ ] **Tâche 3.4 : Migration optimisée des assets (images WebP, audio, vidéos `.mp4` et VectorDrawables)**
+* [x] **Tâche 3.4 : Migration optimisée des assets (images WebP, audio, vidéos `.mp4` et VectorDrawables)**
   * **Fichiers concernés :** [levels_catalog.json](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/assets/levels_catalog.json), `app/src/main/assets/puzzles/`, `app/src/main/res/raw/`, `app/src/main/res/drawable/`
   * **Objectif :** Copier et optimiser uniquement les assets utiles depuis `d:\Work\Android\layered-Jigsaw` (WebP pour les couches de niveaux 1 & 2, `.mp4` optimisés, audio MP3/OGG, icônes vectorielles XML < 15 Ko au total).
   * **Prompt Antigravity :**
