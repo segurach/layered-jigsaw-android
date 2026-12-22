@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Identité -->
+    <string name="app_name">Layered Jigsaw</string>
+    <string name="app_tagline">Souvenirs en trois couches</string>
+
+    <!-- Actions communes -->
+    <string name="action_back">Retour</string>
+    <string name="action_close">Fermer</string>
+    <string name="action_continue">Continuer</string>
+    <string name="action_play">Jouer</string>
+    <string name="action_resume">Reprendre</string>
+    <string name="action_retry">Recommencer</string>
+    <string name="action_cancel">Annuler</string>
+    <string name="action_confirm">Confirmer</string>
+    <string name="action_next_level">Niveau suivant</string>
+    <string name="action_gallery">Galerie</string>
+
+    <!-- Sélection de personnages -->
+    <string name="characters_title">Carnets de Souvenirs</string>
+    <string name="characters_stars_progress">%1$d / %2$d étoiles</string>
+    <string name="characters_locked_label">À venir</string>
+    <string name="character_artist_name">L’Artiste</string>
+    <string name="character_artist_subtitle">Atelier de papier et lumière</string>
+
+    <!-- Galerie & Rangs -->
+    <string name="gallery_level_number">Tableau %1$d</string>
+    <string name="gallery_secret_level_locked">Souvenir secret verrouillé</string>
+    <string name="gallery_unlock_standard_hint">Terminez le tableau précédent pour débloquer</string>
+    <string name="gallery_unlock_secret_6_hint">Obtenez au moins 2 étoiles sur les tableaux 1 à 5</string>
+    <string name="gallery_unlock_secret_7_hint">Obtenez 3 étoiles sur les tableaux 1 à 6</string>
+    <string name="gallery_choose_rank">Choisir la difficulté</string>
+    <string name="gallery_watch_museum">Revoir en Mode Musée</string>
+
+    <string name="rank_bronze_title">Bronze</string>
+    <string name="rank_bronze_grid">Grille 3 × 3</string>
+    <string name="rank_silver_title">Argent</string>
+    <string name="rank_silver_grid">Grille 5 × 5</string>
+    <string name="rank_gold_title">Or</string>
+    <string name="rank_gold_grid">Grille 8 × 8</string>
+
+    <!-- Plateau de puzzle & HUD -->
+    <string name="puzzle_layer_back">Arrière-plan</string>
+    <string name="puzzle_layer_middle">Plan intermédiaire</string>
+    <string name="puzzle_layer_front">Premier plan</string>
+    <string name="puzzle_layer_indicator">Couche %1$d / 3</string>
+    <string name="puzzle_layer_completed">Couche complétée</string>
+    <string name="puzzle_assist_ghost">Image fantôme</string>
+    <string name="puzzle_assist_aim">Guide de visée</string>
+    <string name="puzzle_assist_auto_zoom">Zoom automatique</string>
+    <string name="puzzle_assist_recharge">Recharger via vidéo</string>
+    <string name="puzzle_hud_lock">Verrouiller le HUD</string>
+    <string name="puzzle_hud_unlock">Déverrouiller le HUD</string>
+    <string name="puzzle_retry_confirm_title">Recommencer ce tableau ?</string>
+    <string name="puzzle_retry_confirm_message">Votre progression actuelle sur ce tableau sera réinitialisée.</string>
+
+    <!-- Mode Musée -->
+    <string name="museum_title">Mode Musée</string>
+    <string name="museum_victory_badge">Souvenir restauré</string>
+
+    <!-- Diagnostic embarqué (Règle 1) -->
+    <string name="diagnostic_title">Console de diagnostic</string>
+    <string name="diagnostic_copy">Copier</string>
+    <string name="diagnostic_share">Partager</string>
+    <string name="diagnostic_clear">Effacer</string>
+    <string name="diagnostic_copied_feedback">Logs copiés dans le presse-papiers</string>
+    <string name="diagnostic_empty">Aucun log enregistré pour le moment.</string>
+    <string name="app_version_format">v%1$s (%2$s)</string>
+</resources>
