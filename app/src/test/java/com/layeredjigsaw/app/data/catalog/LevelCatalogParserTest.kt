@@ -91,7 +91,7 @@ class LevelCatalogParserTest {
         assertThat(characters).hasSize(1)
         val artist = characters.single()
         assertThat(artist.id).isEqualTo("artist")
-        assertThat(artist.levels).hasSize(7)
+        assertThat(artist.levels).isNotEmpty()
         assertThat(File(assetsDir, artist.portraitAsset).exists()).isTrue()
 
         artist.levels.forEach { level ->

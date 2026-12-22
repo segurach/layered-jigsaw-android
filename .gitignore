@@ -38,3 +38,6 @@ captures/
 # OS
 .DS_Store
 Thumbs.db
+
+# Raw AI source media (keep only optimized assets under app/src/main/assets)
+tools/museum-source/
