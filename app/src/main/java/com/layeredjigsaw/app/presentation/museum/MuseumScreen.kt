@@ -55,6 +55,7 @@ import com.layeredjigsaw.app.core.ui.theme.PaperCream
 import com.layeredjigsaw.app.domain.model.DifficultyRank
 
 private const val MUSEUM_VIDEO_ASPECT_RATIO = 0.85f
+private const val MUSEUM_VIDEO_VOLUME = 0.85f
 
 @Composable
 fun MuseumScreen(
@@ -241,7 +242,7 @@ private fun MuseumVideoPlayer(assetPath: String, modifier: Modifier = Modifier) 
         ExoPlayer.Builder(context).build().apply {
             setMediaItem(MediaItem.fromUri("asset:///$assetPath"))
             repeatMode = Player.REPEAT_MODE_ONE
-            volume = 0f
+            volume = MUSEUM_VIDEO_VOLUME
             playWhenReady = true
             prepare()
         }

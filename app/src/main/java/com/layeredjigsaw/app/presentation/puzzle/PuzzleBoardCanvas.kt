@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -42,14 +43,24 @@ import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlinx.coroutines.delay
 
-private val PieceBorderColor = Color(0xFF3F3F3F)
-private val PieceShadowColor = Color(0x3824211D)
-private val AimHighlightColor = Color(0xFFC89B3C)
-private const val GHOST_ALPHA = 0.28f
+private val PieceOuterBorderLight = Color(0xECF9F7F2)
+private val PieceInnerBorderDark = Color(0xE624211D)
+private val PiecePaperBacking = Color(0x2CF9F7F2)
+private val PieceShadowColor = Color(0x55171512)
+private val FocusVeilLight = Color(0x58F9F7F2)
+private val FocusVeilDark = Color(0x62171512)
+private val ActiveSlotFill = Color(0x20C89B3C)
+private val ActiveSlotStroke = Color(0xB8C89B3C)
+private val AimHighlightColor = Color(0xFFDEB355)
+private const val GHOST_ALPHA = 0.30f
 private const val SINGLE_DRAG_SCALE = 1.05f
-private const val SHADOW_OFFSET_X = 6f
-private const val SHADOW_OFFSET_Y = 8f
-private const val PIECE_BORDER_STROKE = 2.2f
+private const val SHADOW_OFFSET_X = 9f
+private const val SHADOW_OFFSET_Y = 11f
+private const val PIECE_OUTER_BORDER_STROKE = 4.2f
+private const val PIECE_INNER_BORDER_STROKE = 1.8f
+private const val SLOT_DASH_ON = 10f
+private const val SLOT_DASH_OFF = 7f
+private const val SLOT_STROKE_WIDTH = 2.4f
 private const val BURST_DURATION_MS = 550L
 private const val BURST_PARTICLE_COUNT = 8
 private const val BURST_BASE_RADIUS = 16f
@@ -73,6 +84,7 @@ fun PuzzleBoardCanvas(
     val latestState by rememberUpdatedState(state)
     val boardMatColor = MaterialTheme.colorScheme.surface
     val gridLineColor = MaterialTheme.colorScheme.outline
+    val focusVeilColor = if (isSystemInDarkTheme()) FocusVeilDark else FocusVeilLight
     var frameClockMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
 
     LaunchedEffect(state.snapBursts) {
@@ -102,14 +114,22 @@ fun PuzzleBoardCanvas(
             translate(left = camera.offset.x, top = camera.offset.y)
             scale(scaleX = camera.scale, scaleY = camera.scale, pivot = Offset.Zero)
         }) {
+            val activeLayer = puzzle.layers[puzzle.activeLayer]
             drawBoardFrame(
                 boardWidth = state.boardWidth,
                 boardHeight = state.boardHeight,
-                activeLayer = puzzle.layers[puzzle.activeLayer],
+                activeLayer = activeLayer,
                 matColor = boardMatColor,
                 gridColor = gridLineColor
             )
-            drawCompletedLayers(puzzle, layerBitmaps, state.boardWidth, state.boardHeight)
+            drawCompletedLayers(
+                puzzle = puzzle,
+                layerBitmaps = layerBitmaps,
+                boardWidth = state.boardWidth,
+                boardHeight = state.boardHeight,
+                focusVeilColor = focusVeilColor
+            )
+            drawActiveLayerSlots(activeLayer)
             drawActiveLayer(state, puzzle, layerBitmaps[puzzle.activeLayer])
             drawSnapBursts(state.snapBursts, frameClockMillis)
         }
@@ -222,10 +242,10 @@ private fun DrawScope.drawBoardFrame(
         size = Size(boardWidth, boardHeight),
         style = Stroke(width = 3f)
     )
-    val layer = activeLayer ?: return
-    for (i in 1 until layer.gridSize) {
-        val x = i * layer.pieceWidth
-        val y = i * layer.pieceHeight
+    if (activeLayer == null || activeLayer.layer != LayerId.BACK) return
+    for (i in 1 until activeLayer.gridSize) {
+        val x = i * activeLayer.pieceWidth
+        val y = i * activeLayer.pieceHeight
         drawLine(gridColor, start = Offset(x, 0f), end = Offset(x, boardHeight), strokeWidth = 1.5f)
         drawLine(gridColor, start = Offset(0f, y), end = Offset(boardWidth, y), strokeWidth = 1.5f)
     }
@@ -235,8 +255,10 @@ private fun DrawScope.drawCompletedLayers(
     puzzle: GeneratedPuzzle,
     layerBitmaps: Map<LayerId, ImageBitmap>,
     boardWidth: Float,
-    boardHeight: Float
+    boardHeight: Float,
+    focusVeilColor: Color
 ) {
+    var drewAnyCompleted = false
     LayerId.entries
         .takeWhile { it != puzzle.activeLayer }
         .forEach { layerId ->
@@ -248,7 +270,27 @@ private fun DrawScope.drawCompletedLayers(
                     dstOffset = IntOffset.Zero,
                     dstSize = IntSize(boardWidth.roundToInt(), boardHeight.roundToInt())
                 )
+                drewAnyCompleted = true
             }
+        }
+    if (drewAnyCompleted) {
+        drawRect(color = focusVeilColor, size = Size(boardWidth, boardHeight))
+    }
+}
+
+private fun DrawScope.drawActiveLayerSlots(activeLayer: LayerBoardState?) {
+    if (activeLayer == null || activeLayer.layer == LayerId.BACK) return
+    val slotSize = Size(activeLayer.pieceWidth, activeLayer.pieceHeight)
+    val dashStroke = Stroke(
+        width = SLOT_STROKE_WIDTH,
+        pathEffect = PathEffect.dashPathEffect(floatArrayOf(SLOT_DASH_ON, SLOT_DASH_OFF), 0f)
+    )
+    activeLayer.pieces
+        .filter { it.location != PieceLocation.LOCKED }
+        .forEach { piece ->
+            val topLeft = Offset(piece.targetPosition.x, piece.targetPosition.y)
+            drawRect(color = ActiveSlotFill, topLeft = topLeft, size = slotSize)
+            drawRect(color = ActiveSlotStroke, topLeft = topLeft, size = slotSize, style = dashStroke)
         }
 }
 
@@ -267,19 +309,19 @@ private fun DrawScope.drawActiveLayer(state: PuzzleState, puzzle: GeneratedPuzzl
 
     layer.pieces
         .filter { it.location == PieceLocation.LOCKED }
-        .forEach { piece -> drawPieceSprite(bitmap, layer, piece, liftScale = 1f, drawShadow = false) }
+        .forEach { piece -> drawPieceSprite(bitmap, layer, piece, liftScale = 1f, isFloating = false) }
 
     val freePieces = layer.pieces.filter { it.location == PieceLocation.ON_BOARD }
     val draggedPieces = freePieces.filter { it.clusterId == state.draggedClusterId }
     val nonDraggedPieces = freePieces.filter { it.clusterId != state.draggedClusterId }
 
     nonDraggedPieces.forEach { piece ->
-        drawPieceSprite(bitmap, layer, piece, liftScale = 1f, drawShadow = true)
+        drawPieceSprite(bitmap, layer, piece, liftScale = 1f, isFloating = true)
     }
 
     val liftScale = if (draggedPieces.size == 1) SINGLE_DRAG_SCALE else 1f
     draggedPieces.forEach { piece ->
-        drawPieceSprite(bitmap, layer, piece, liftScale = liftScale, drawShadow = true)
+        drawPieceSprite(bitmap, layer, piece, liftScale = liftScale, isFloating = true)
     }
 
     if (state.aimActive) {
@@ -337,7 +379,7 @@ private fun DrawScope.drawPieceSprite(
     layer: LayerBoardState,
     piece: PuzzlePiece,
     liftScale: Float,
-    drawShadow: Boolean
+    isFloating: Boolean
 ) {
     val srcW = bitmap.width / layer.gridSize
     val srcH = bitmap.height / layer.gridSize
@@ -349,12 +391,19 @@ private fun DrawScope.drawPieceSprite(
     val left = piece.currentPosition.x - (drawW - layer.pieceWidth) / 2f
     val top = piece.currentPosition.y - (drawH - layer.pieceHeight) / 2f
 
-    if (drawShadow) {
+    if (isFloating) {
         drawRect(
             color = PieceShadowColor,
             topLeft = Offset(left + SHADOW_OFFSET_X, top + SHADOW_OFFSET_Y),
             size = Size(drawW, drawH)
         )
+        if (layer.layer != LayerId.BACK) {
+            drawRect(
+                color = PiecePaperBacking,
+                topLeft = Offset(left, top),
+                size = Size(drawW, drawH)
+            )
+        }
     }
 
     drawImage(
@@ -365,29 +414,29 @@ private fun DrawScope.drawPieceSprite(
         dstSize = IntSize(drawW.roundToInt(), drawH.roundToInt())
     )
 
-    drawPieceBorders(piece, left, top, drawW, drawH)
+    if (isFloating) {
+        drawDoubleContrastBorders(piece, left, top, drawW, drawH)
+    }
 }
 
-private fun DrawScope.drawPieceBorders(piece: PuzzlePiece, left: Float, top: Float, width: Float, height: Float) {
+private fun DrawScope.drawDoubleContrastBorders(
+    piece: PuzzlePiece,
+    left: Float,
+    top: Float,
+    width: Float,
+    height: Float
+) {
     val b = piece.borders
-    if (b.top) drawLine(PieceBorderColor, Offset(left, top), Offset(left + width, top), PIECE_BORDER_STROKE)
-    if (b.right) {
-        drawLine(
-            PieceBorderColor,
-            Offset(left + width, top),
-            Offset(left + width, top + height),
-            PIECE_BORDER_STROKE
-        )
+    val segments = buildList {
+        if (b.top) add(Offset(left, top) to Offset(left + width, top))
+        if (b.right) add(Offset(left + width, top) to Offset(left + width, top + height))
+        if (b.bottom) add(Offset(left, top + height) to Offset(left + width, top + height))
+        if (b.left) add(Offset(left, top) to Offset(left, top + height))
     }
-    if (b.bottom) {
-        drawLine(
-            PieceBorderColor,
-            Offset(left, top + height),
-            Offset(left + width, top + height),
-            PIECE_BORDER_STROKE
-        )
+    segments.forEach { (start, end) ->
+        drawLine(PieceOuterBorderLight, start, end, PIECE_OUTER_BORDER_STROKE)
+        drawLine(PieceInnerBorderDark, start, end, PIECE_INNER_BORDER_STROKE)
     }
-    if (b.left) drawLine(PieceBorderColor, Offset(left, top), Offset(left, top + height), PIECE_BORDER_STROKE)
 }
 
 private fun DrawScope.drawSnapBursts(bursts: List<SnapBurst>, nowMillis: Long) {
