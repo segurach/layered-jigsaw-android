@@ -3,6 +3,7 @@ package com.layeredjigsaw.app.presentation.museum
 import androidx.annotation.OptIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -73,8 +74,14 @@ fun MuseumScreen(
         }
     }
 
-    val backgroundColor = remember(state.themeColorHex) {
-        runCatching { Color(android.graphics.Color.parseColor(state.themeColorHex)) }.getOrDefault(PaperCream)
+    val darkTheme = isSystemInDarkTheme()
+    val themeBackground = MaterialTheme.colorScheme.background
+    val backgroundColor = remember(state.themeColorHex, darkTheme, themeBackground) {
+        if (darkTheme) {
+            themeBackground
+        } else {
+            runCatching { Color(android.graphics.Color.parseColor(state.themeColorHex)) }.getOrDefault(PaperCream)
+        }
     }
 
     Box(

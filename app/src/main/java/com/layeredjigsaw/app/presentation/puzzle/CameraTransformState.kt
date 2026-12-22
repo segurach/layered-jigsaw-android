@@ -13,11 +13,19 @@ class CameraTransformState(
     initialScale: Float = 1f,
     initialOffset: Offset = Offset.Zero
 ) {
-    var scale by mutableFloatStateOf(initialScale.coerceIn(MIN_SCALE, MAX_SCALE))
+    private var minScale: Float = DEFAULT_MIN_SCALE
+    private var maxScale: Float = DEFAULT_MAX_SCALE
+    private var baseFitScale: Float = 1f
+
+    var scale by mutableFloatStateOf(initialScale.coerceIn(DEFAULT_MIN_SCALE, DEFAULT_MAX_SCALE))
         private set
 
     var offset by mutableStateOf(initialOffset)
         private set
+
+    fun currentMinScale(): Float = minScale
+
+    fun currentMaxScale(): Float = maxScale
 
     fun screenToBoard(screenPoint: Offset): BoardPoint = BoardPoint(
         x = (screenPoint.x - offset.x) / scale,
@@ -35,7 +43,7 @@ class CameraTransformState(
 
     fun applyPanAndZoom(centroid: Offset, panDelta: Offset, zoomFactor: Float) {
         val oldScale = scale
-        val newScale = (oldScale * zoomFactor).coerceIn(MIN_SCALE, MAX_SCALE)
+        val newScale = (oldScale * zoomFactor).coerceIn(minScale, maxScale)
         val scaleRatio = newScale / oldScale
         val adjustedOffset = centroid - (centroid - offset) * scaleRatio + panDelta
         scale = newScale
@@ -47,14 +55,21 @@ class CameraTransformState(
         viewportHeight: Float,
         boardWidth: Float,
         boardHeight: Float,
+        gridSize: Int = DEFAULT_GRID_SIZE,
         paddingRatio: Float = DEFAULT_FIT_PADDING_RATIO
     ) {
         val hasValidViewport = viewportWidth > 0f && viewportHeight > 0f
         val hasValidBoard = boardWidth > 0f && boardHeight > 0f
         if (!hasValidViewport || !hasValidBoard) return
+
         val usableW = viewportWidth * (1f - paddingRatio)
         val usableH = viewportHeight * (1f - paddingRatio)
-        val fitScale = minOf(usableW / boardWidth, usableH / boardHeight).coerceIn(MIN_SCALE, MAX_SCALE)
+        val fitScale = minOf(usableW / boardWidth, usableH / boardHeight).coerceAtLeast(ABSOLUTE_MIN_SCALE)
+
+        baseFitScale = fitScale
+        minScale = (fitScale * MIN_ZOOM_OVER_FIT).coerceAtLeast(ABSOLUTE_MIN_SCALE)
+        maxScale = fitScale * maxZoomMultiplierForGrid(gridSize)
+
         scale = fitScale
         offset = Offset(
             x = (viewportWidth - boardWidth * fitScale) / 2f,
@@ -66,9 +81,10 @@ class CameraTransformState(
         viewportWidth: Float,
         viewportHeight: Float,
         boardPoint: BoardPoint,
-        targetScale: Float = maxOf(scale, AUTO_ZOOM_MIN_SCALE)
+        gridSize: Int = DEFAULT_GRID_SIZE,
+        targetScale: Float = maxOf(scale, baseFitScale * autoZoomMultiplierForGrid(gridSize))
     ) {
-        val clampedScale = targetScale.coerceIn(MIN_SCALE, MAX_SCALE)
+        val clampedScale = targetScale.coerceIn(minScale, maxScale)
         scale = clampedScale
         offset = Offset(
             x = viewportWidth / 2f - boardPoint.x * clampedScale,
@@ -76,10 +92,32 @@ class CameraTransformState(
         )
     }
 
+    private fun maxZoomMultiplierForGrid(gridSize: Int): Float = when {
+        gridSize >= GOLD_GRID_SIZE -> GOLD_MAX_ZOOM_MULTIPLIER
+        gridSize >= SILVER_GRID_SIZE -> SILVER_MAX_ZOOM_MULTIPLIER
+        else -> BRONZE_MAX_ZOOM_MULTIPLIER
+    }
+
+    private fun autoZoomMultiplierForGrid(gridSize: Int): Float = when {
+        gridSize >= GOLD_GRID_SIZE -> GOLD_AUTO_ZOOM_MULTIPLIER
+        gridSize >= SILVER_GRID_SIZE -> SILVER_AUTO_ZOOM_MULTIPLIER
+        else -> BRONZE_AUTO_ZOOM_MULTIPLIER
+    }
+
     companion object {
-        const val MIN_SCALE = 0.25f
-        const val MAX_SCALE = 2.5f
+        const val DEFAULT_MIN_SCALE = 0.25f
+        const val DEFAULT_MAX_SCALE = 8.0f
+        private const val ABSOLUTE_MIN_SCALE = 0.15f
+        private const val DEFAULT_GRID_SIZE = 3
+        private const val SILVER_GRID_SIZE = 5
+        private const val GOLD_GRID_SIZE = 8
+        private const val MIN_ZOOM_OVER_FIT = 0.45f
+        private const val BRONZE_MAX_ZOOM_MULTIPLIER = 3.5f
+        private const val SILVER_MAX_ZOOM_MULTIPLIER = 5.0f
+        private const val GOLD_MAX_ZOOM_MULTIPLIER = 7.5f
+        private const val BRONZE_AUTO_ZOOM_MULTIPLIER = 1.35f
+        private const val SILVER_AUTO_ZOOM_MULTIPLIER = 1.85f
+        private const val GOLD_AUTO_ZOOM_MULTIPLIER = 2.6f
         private const val DEFAULT_FIT_PADDING_RATIO = 0.16f
-        private const val AUTO_ZOOM_MIN_SCALE = 1.15f
     }
 }

@@ -21,11 +21,12 @@ data class PuzzleState(
     val boardWidth: Float = DEFAULT_BOARD_SIZE,
     val boardHeight: Float = DEFAULT_BOARD_SIZE,
     val draggedClusterId: String? = null,
+    val lastTouchedPieceId: String? = null,
     val ghostActive: Boolean = false,
     val ghostCharges: Int = DEFAULT_ASSIST_CHARGES,
     val aimActive: Boolean = false,
+    val aimPieceId: String? = null,
     val aimCharges: Int = DEFAULT_ASSIST_CHARGES,
-    val autoZoomEnabled: Boolean = false,
     val hudLocked: Boolean = false,
     val showRetryDialog: Boolean = false,
     val snapBursts: List<SnapBurst> = emptyList()
@@ -53,7 +54,7 @@ sealed interface PuzzleIntent {
     data object EndDragCluster : PuzzleIntent
     data object TriggerGhost : PuzzleIntent
     data object TriggerAim : PuzzleIntent
-    data object ToggleAutoZoom : PuzzleIntent
+    data object ResetCameraView : PuzzleIntent
     data object ToggleHudLock : PuzzleIntent
     data object RequestRetry : PuzzleIntent
     data object DismissRetry : PuzzleIntent
@@ -65,7 +66,7 @@ sealed interface PuzzleEvent {
     data object HapticSnap : PuzzleEvent
     data object HapticMerge : PuzzleEvent
     data object LayerCompleted : PuzzleEvent
-    data class FocusCameraOn(val target: BoardPoint) : PuzzleEvent
+    data object ResetCameraView : PuzzleEvent
     data class NavigateToMuseum(val levelId: String) : PuzzleEvent
     data object NavigateBack : PuzzleEvent
 }

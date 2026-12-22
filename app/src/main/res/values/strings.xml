@@ -47,7 +47,7 @@
     <string name="puzzle_layer_completed">Couche complétée</string>
     <string name="puzzle_assist_ghost">Image fantôme</string>
     <string name="puzzle_assist_aim">Guide de visée</string>
-    <string name="puzzle_assist_auto_zoom">Zoom automatique</string>
+    <string name="puzzle_assist_reset_view">Recentrer la vue</string>
     <string name="puzzle_assist_recharge">Recharger via vidéo</string>
     <string name="puzzle_hud_lock">Verrouiller le HUD</string>
     <string name="puzzle_hud_unlock">Déverrouiller le HUD</string>

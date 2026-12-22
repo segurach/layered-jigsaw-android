@@ -47,7 +47,7 @@
     <string name="puzzle_layer_completed">Layer complete</string>
     <string name="puzzle_assist_ghost">Ghost image</string>
     <string name="puzzle_assist_aim">Aim assist</string>
-    <string name="puzzle_assist_auto_zoom">Auto-zoom</string>
+    <string name="puzzle_assist_reset_view">Reset view</string>
     <string name="puzzle_assist_recharge">Recharge via video</string>
     <string name="puzzle_hud_lock">Lock HUD</string>
     <string name="puzzle_hud_unlock">Unlock HUD</string>

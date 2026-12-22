@@ -83,7 +83,7 @@ class PuzzleViewModel(
             PuzzleIntent.EndDragCluster -> onEndDragCluster()
             PuzzleIntent.TriggerGhost -> onTriggerGhost()
             PuzzleIntent.TriggerAim -> onTriggerAim()
-            PuzzleIntent.ToggleAutoZoom -> onToggleAutoZoom()
+            PuzzleIntent.ResetCameraView -> emitEvent(PuzzleEvent.ResetCameraView)
             PuzzleIntent.ToggleHudLock -> _state.update { it.copy(hudLocked = !it.hudLocked) }
             PuzzleIntent.RequestRetry -> _state.update { it.copy(showRetryDialog = true) }
             PuzzleIntent.DismissRetry -> _state.update { it.copy(showRetryDialog = false) }
@@ -131,8 +131,7 @@ class PuzzleViewModel(
                     boardWidth = boardWidth,
                     boardHeight = boardHeight,
                     ghostCharges = matchingSession?.ghostCharges ?: PuzzleState.DEFAULT_ASSIST_CHARGES,
-                    aimCharges = matchingSession?.aimCharges ?: PuzzleState.DEFAULT_ASSIST_CHARGES,
-                    autoZoomEnabled = matchingSession?.autoZoomEnabled ?: false
+                    aimCharges = matchingSession?.aimCharges ?: PuzzleState.DEFAULT_ASSIST_CHARGES
                 )
             }
         }
@@ -143,6 +142,7 @@ class PuzzleViewModel(
         val activeLayerState = currentPuzzle?.takeIf { layer == it.activeLayer }?.layers?.get(layer)
         val nextPieceId = activeLayerState?.deckPieceIds?.firstOrNull()
         if (currentPuzzle != null && activeLayerState != null && nextPieceId != null) {
+            _state.update { it.copy(lastTouchedPieceId = nextPieceId) }
             val dropResult = useCases.snapAndCluster.placeFromDeck(
                 layer = activeLayerState,
                 pieceId = nextPieceId,
@@ -153,19 +153,17 @@ class PuzzleViewModel(
     }
 
     private fun onStartDragCluster(clusterId: String) {
-        val current = _state.value
-        val activeLayer = current.puzzle?.let { it.layers[it.activeLayer] } ?: return
-        val firstPiece = activeLayer.pieces.firstOrNull {
+        val activeLayer = _state.value.puzzle?.let { it.layers[it.activeLayer] } ?: return
+        val touchedPiece = activeLayer.pieces.firstOrNull {
             it.clusterId == clusterId && it.location == PieceLocation.ON_BOARD
-        } ?: return
-
-        _state.update { it.copy(draggedClusterId = clusterId) }
-        if (current.autoZoomEnabled) {
-            val targetCenter = BoardPoint(
-                x = firstPiece.targetPosition.x + activeLayer.pieceWidth / 2f,
-                y = firstPiece.targetPosition.y + activeLayer.pieceHeight / 2f
-            )
-            emitEvent(PuzzleEvent.FocusCameraOn(targetCenter))
+        }
+        if (touchedPiece != null) {
+            _state.update {
+                it.copy(
+                    draggedClusterId = clusterId,
+                    lastTouchedPieceId = touchedPiece.id
+                )
+            }
         }
     }
 
@@ -213,8 +211,11 @@ class PuzzleViewModel(
         }
 
         _state.update { state ->
+            val aimResolved = state.aimPieceId != null && state.aimPieceId in dropResult.lockedPieceIds
             state.copy(
                 puzzle = validation.puzzle,
+                aimActive = if (aimResolved) false else state.aimActive,
+                aimPieceId = if (aimResolved) null else state.aimPieceId,
                 snapBursts = (state.snapBursts + newBursts).takeLast(MAX_ACTIVE_BURSTS)
             )
         }
@@ -281,19 +282,33 @@ class PuzzleViewModel(
 
     private fun onTriggerAim() {
         val current = _state.value
-        if (current.aimActive || current.aimCharges <= 0) return
-        _state.update { it.copy(aimActive = true, aimCharges = it.aimCharges - 1) }
+        val activeLayer = current.puzzle?.let { it.layers[it.activeLayer] }
+        val targetPieceId = resolveAimPieceId(current, activeLayer)
+        if (current.aimActive || current.aimCharges <= 0 || targetPieceId == null) return
+        _state.update {
+            it.copy(
+                aimActive = true,
+                aimPieceId = targetPieceId,
+                aimCharges = it.aimCharges - 1
+            )
+        }
         scheduleAutoSave()
         aimTimerJob?.cancel()
         aimTimerJob = viewModelScope.launch {
             delay(AIM_DURATION_MS)
-            _state.update { it.copy(aimActive = false) }
+            _state.update { it.copy(aimActive = false, aimPieceId = null) }
         }
     }
 
-    private fun onToggleAutoZoom() {
-        _state.update { it.copy(autoZoomEnabled = !it.autoZoomEnabled) }
-        scheduleAutoSave()
+    private fun resolveAimPieceId(
+        state: PuzzleState,
+        activeLayer: com.layeredjigsaw.app.domain.model.LayerBoardState?
+    ): String? {
+        if (activeLayer == null) return null
+        val onBoard = activeLayer.pieces.filter { it.location == PieceLocation.ON_BOARD }
+        return onBoard.firstOrNull { it.id == state.lastTouchedPieceId }?.id
+            ?: onBoard.lastOrNull()?.id
+            ?: activeLayer.deckPieceIds.firstOrNull()
     }
 
     private fun onConfirmRetry() {
@@ -313,9 +328,11 @@ class PuzzleViewModel(
             it.copy(
                 puzzle = freshPuzzle,
                 draggedClusterId = null,
+                lastTouchedPieceId = null,
                 ghostActive = false,
                 ghostCharges = PuzzleState.DEFAULT_ASSIST_CHARGES,
                 aimActive = false,
+                aimPieceId = null,
                 aimCharges = PuzzleState.DEFAULT_ASSIST_CHARGES,
                 showRetryDialog = false,
                 snapBursts = emptyList()
@@ -353,7 +370,7 @@ class PuzzleViewModel(
                     activeLayer = puzzle.activeLayer,
                     ghostCharges = current.ghostCharges,
                     aimCharges = current.aimCharges,
-                    autoZoomEnabled = current.autoZoomEnabled,
+                    autoZoomEnabled = false,
                     placedPieces = savedPieces
                 )
             )

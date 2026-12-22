@@ -1,6 +1,7 @@
 package com.layeredjigsaw.app.presentation.puzzle
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -63,7 +64,7 @@ fun PuzzleScreen(
         }
     }
 
-    LaunchedEffect(viewportSize, state.boardWidth, state.boardHeight, state.isLoading) {
+    LaunchedEffect(viewportSize, state.boardWidth, state.boardHeight, state.isLoading, state.rank) {
         val readyToFit = !state.isLoading && !cameraFitted
         val hasViewport = viewportSize.width > 0 && viewportSize.height > 0
         if (readyToFit && hasViewport) {
@@ -71,7 +72,8 @@ fun PuzzleScreen(
                 viewportWidth = viewportSize.width.toFloat(),
                 viewportHeight = viewportSize.height.toFloat(),
                 boardWidth = state.boardWidth,
-                boardHeight = state.boardHeight
+                boardHeight = state.boardHeight,
+                gridSize = state.rank.gridSize
             )
             cameraFitted = true
         }
@@ -86,14 +88,13 @@ fun PuzzleScreen(
         viewModel = viewModel,
         audioEngine = audioEngine,
         camera = camera,
+        stateProvider = { state },
         viewportProvider = { viewportSize },
         onNavigateBack = onNavigateBack,
         onNavigateToMuseum = onNavigateToMuseum
     )
 
-    val backgroundColor = remember(level?.themeColorHex) {
-        parseHexColorOrDefault(level?.themeColorHex, fallback = PaperCream)
-    }
+    val backgroundColor = rememberPuzzleBackgroundColor(level?.themeColorHex)
 
     Box(
         modifier = modifier
@@ -159,6 +160,7 @@ private fun PuzzleEventEffect(
     viewModel: PuzzleViewModel,
     audioEngine: AdaptiveAudioEngine,
     camera: CameraTransformState,
+    stateProvider: () -> PuzzleState,
     viewportProvider: () -> IntSize,
     onNavigateBack: () -> Unit,
     onNavigateToMuseum: (String) -> Unit
@@ -179,13 +181,16 @@ private fun PuzzleEventEffect(
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     audioEngine.playSfx(SoundEffect.BELL, varyPitch = false)
                 }
-                is PuzzleEvent.FocusCameraOn -> {
+                PuzzleEvent.ResetCameraView -> {
                     val viewport = viewportProvider()
+                    val current = stateProvider()
                     if (viewport.width > 0 && viewport.height > 0) {
-                        camera.focusOnBoardPoint(
+                        camera.fitBoard(
                             viewportWidth = viewport.width.toFloat(),
                             viewportHeight = viewport.height.toFloat(),
-                            boardPoint = event.target
+                            boardWidth = current.boardWidth,
+                            boardHeight = current.boardHeight,
+                            gridSize = current.rank.gridSize
                         )
                     }
                 }
@@ -261,12 +266,25 @@ private fun PuzzleActiveStage(
                 audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
                 onIntent(PuzzleIntent.TriggerAim)
             },
-            onToggleAutoZoom = {
+            onResetView = {
                 audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
-                onIntent(PuzzleIntent.ToggleAutoZoom)
+                onIntent(PuzzleIntent.ResetCameraView)
             },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
+    }
+}
+
+@Composable
+private fun rememberPuzzleBackgroundColor(themeColorHex: String?): Color {
+    val darkTheme = isSystemInDarkTheme()
+    val themeBackground = MaterialTheme.colorScheme.background
+    return remember(themeColorHex, darkTheme, themeBackground) {
+        if (darkTheme) {
+            themeBackground
+        } else {
+            parseHexColorOrDefault(themeColorHex, fallback = PaperCream)
+        }
     }
 }
 

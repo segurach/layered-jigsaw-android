@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <color name="paper_cream">#F9F7F2</color>
+    <color name="night_studio">#171512</color>
 
     <style name="Theme.LayeredJigsaw.Starting" parent="Theme.SplashScreen">
         <item name="windowSplashScreenBackground">@color/paper_cream</item>

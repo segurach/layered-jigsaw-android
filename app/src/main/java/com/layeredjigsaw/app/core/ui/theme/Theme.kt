@@ -1,6 +1,8 @@
 package com.layeredjigsaw.app.core.ui.theme
 
+import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -33,6 +35,33 @@ private val PaperLightColorScheme = lightColorScheme(
     onErrorContainer = InkCharcoal
 )
 
+private val NightDarkColorScheme = darkColorScheme(
+    primary = AccentGoldBright,
+    onPrimary = NightStudioBg,
+    primaryContainer = NightStudioParchment,
+    onPrimaryContainer = NightInkPrimary,
+    secondary = AccentGoldBright,
+    onSecondary = NightStudioBg,
+    secondaryContainer = AccentGoldDarkContainer,
+    onSecondaryContainer = NightInkPrimary,
+    tertiary = AccentSageBright,
+    onTertiary = NightStudioBg,
+    tertiaryContainer = AccentSageDarkContainer,
+    onTertiaryContainer = NightInkPrimary,
+    background = NightStudioBg,
+    onBackground = NightInkPrimary,
+    surface = NightStudioCard,
+    onSurface = NightInkPrimary,
+    surfaceVariant = NightStudioSurface,
+    onSurfaceVariant = NightInkMuted,
+    outline = NightOutline,
+    outlineVariant = NightOutlineSubtle,
+    error = AccentTerracottaBright,
+    onError = NightStudioBg,
+    errorContainer = AccentTerracottaDarkContainer,
+    onErrorContainer = NightInkPrimary
+)
+
 object LayeredJigsawTheme {
     val extendedColors: LayeredJigsawExtendedColors
         @Composable
@@ -41,12 +70,15 @@ object LayeredJigsawTheme {
 }
 
 @Composable
-fun LayeredJigsawTheme(content: @Composable () -> Unit) {
+fun LayeredJigsawTheme(darkTheme: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+    val colorScheme = if (darkTheme) NightDarkColorScheme else PaperLightColorScheme
+    val extendedColors = if (darkTheme) DarkExtendedColors else LightExtendedColors
+
     CompositionLocalProvider(
-        LocalLayeredJigsawColors provides LayeredJigsawExtendedColors()
+        LocalLayeredJigsawColors provides extendedColors
     ) {
         MaterialTheme(
-            colorScheme = PaperLightColorScheme,
+            colorScheme = colorScheme,
             typography = LayeredJigsawTypography,
             shapes = LayeredJigsawShapes,
             content = content

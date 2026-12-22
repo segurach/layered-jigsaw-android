@@ -111,7 +111,7 @@ fun PuzzleAssistBar(
     state: PuzzleState,
     onTriggerGhost: () -> Unit,
     onTriggerAim: () -> Unit,
-    onToggleAutoZoom: () -> Unit,
+    onResetView: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = LayeredJigsawTheme.extendedColors
@@ -145,11 +145,11 @@ fun PuzzleAssistBar(
             )
             AssistActionChip(
                 iconRes = R.drawable.ic_hud_zoom,
-                contentDescription = stringResource(id = R.string.puzzle_assist_auto_zoom),
+                contentDescription = stringResource(id = R.string.puzzle_assist_reset_view),
                 badgeText = null,
-                isActive = state.autoZoomEnabled,
+                isActive = false,
                 enabled = true,
-                onClick = onToggleAutoZoom
+                onClick = onResetView
             )
         }
     }

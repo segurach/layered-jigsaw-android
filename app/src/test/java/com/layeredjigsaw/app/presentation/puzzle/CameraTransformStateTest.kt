@@ -8,14 +8,34 @@ import org.junit.jupiter.api.Test
 class CameraTransformStateTest {
 
     @Test
-    fun `applyPanAndZoom clamps scale between MIN_SCALE and MAX_SCALE`() {
+    fun `applyPanAndZoom clamps scale between current min and max scale`() {
         val camera = CameraTransformState(initialScale = 1f)
 
-        camera.applyPanAndZoom(centroid = Offset.Zero, panDelta = Offset.Zero, zoomFactor = 10f)
-        assertThat(camera.scale).isEqualTo(CameraTransformState.MAX_SCALE)
+        camera.applyPanAndZoom(centroid = Offset.Zero, panDelta = Offset.Zero, zoomFactor = 20f)
+        assertThat(camera.scale).isEqualTo(CameraTransformState.DEFAULT_MAX_SCALE)
 
         camera.applyPanAndZoom(centroid = Offset.Zero, panDelta = Offset.Zero, zoomFactor = 0.01f)
-        assertThat(camera.scale).isEqualTo(CameraTransformState.MIN_SCALE)
+        assertThat(camera.scale).isEqualTo(CameraTransformState.DEFAULT_MIN_SCALE)
+    }
+
+    @Test
+    fun `fitBoard scales max zoom proportionally to board fit and gold grid size`() {
+        val camera = CameraTransformState()
+        camera.fitBoard(
+            viewportWidth = 1080f,
+            viewportHeight = 2000f,
+            boardWidth = 512f,
+            boardHeight = 768f,
+            gridSize = 8,
+            paddingRatio = 0f
+        )
+
+        val fitScale = camera.scale
+        assertThat(fitScale).isGreaterThan(2.0f)
+        assertThat(camera.currentMaxScale()).isGreaterThan(fitScale * 7.0f)
+
+        camera.applyPanAndZoom(centroid = Offset(540f, 1000f), panDelta = Offset.Zero, zoomFactor = 10f)
+        assertThat(camera.scale).isEqualTo(camera.currentMaxScale())
     }
 
     @Test
