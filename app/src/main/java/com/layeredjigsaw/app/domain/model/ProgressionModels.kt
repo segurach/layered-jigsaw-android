@@ -43,8 +43,8 @@ data class PendingReward(
 enum class UnlockRule {
     ALWAYS_UNLOCKED,
     PREVIOUS_LEVEL_ONE_STAR,
-    LEVELS_1_TO_5_TWO_STARS,
-    LEVELS_1_TO_6_THREE_STARS
+    LEVELS_1_TO_4_TWO_STARS,
+    LEVELS_1_TO_5_THREE_STARS
 }
 
 data class LevelUnlockState(

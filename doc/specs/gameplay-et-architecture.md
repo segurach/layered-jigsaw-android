@@ -16,10 +16,10 @@ Une fois les 3 couches assemblées, le tableau s'anime en **Mode Musée** (cinem
 ### 2.1 Progression & Contenu
 - **Personnages (Chapitres) :** sélection via un carrousel horizontal (`CharacterSelector`) avec halo lumineux, portrait et progression globale (étoiles gagnées / total).
   - Personnage 1 initial : **L'Artiste** (7 niveaux dont 2 secrets).
-- **Niveaux (1 à 7 par personnage) :**
-  - **Niveaux 1 à 5 (Standards) :** Niveau 1 toujours débloqué ; Niveau `N` débloqué dès que le Niveau `N-1` a ≥ 1 étoile (Bronze).
-  - **Niveau 6 (Secret) :** débloqué si les niveaux 1 à 5 ont tous ≥ 2 étoiles (Argent).
-  - **Niveau 7 (Secret) :** débloqué si les niveaux 1 à 6 ont tous 3 étoiles (Or).
+- **Niveaux (6 tableaux par carnet) :**
+  - **Tableaux 1 à 4 (Itinéraire principal) :** Tableau 1 toujours débloqué ; Tableau `N` débloqué dès que le Tableau `N-1` a ≥ 1 étoile (Bronze).
+  - **Tableau 5 (Tableau Caché) :** débloqué si les tableaux 1 à 4 ont tous ≥ 2 étoiles (Argent).
+  - **Tableau 6 (Bonus Doré) :** débloqué si les tableaux 1 à 5 ont tous 3 étoiles (Or).
 - **Rangs de difficulté par niveau :**
   - **Rang 1 — Bronze :** grille `3 × 3` (max 9 pièces / couche).
   - **Rang 2 — Argent :** grille `5 × 5` (max 25 pièces / couche).

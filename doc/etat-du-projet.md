@@ -1,7 +1,7 @@
 # État du Projet — Layered Jigsaw (Android Natif)
 
 **Dernière mise à jour :** 2026-12-22
-**Phase en cours :** Phase 4 (Terminée ✅) → Prêt pour **Phase 5 : Performance, Monétisation (AdMob) & CI/CD Play Store** (Tâche 5.1) — **App jouable de bout en bout !**
+**Phase en cours :** Affinage Gameplay & Création du 1er Univers (*Voyage au Japon* — 6 tableaux Aquarelle & Gouache) *(Phase 5 mise en pause)*
 
 ---
 

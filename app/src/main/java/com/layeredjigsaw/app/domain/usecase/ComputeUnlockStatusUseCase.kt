@@ -40,8 +40,8 @@ class ComputeUnlockStatusUseCase {
     private fun ruleForOrder(orderIndex: Int): UnlockRule = when {
         orderIndex <= 1 -> UnlockRule.ALWAYS_UNLOCKED
         orderIndex <= STANDARD_MAX_ORDER -> UnlockRule.PREVIOUS_LEVEL_ONE_STAR
-        orderIndex == SECRET_SILVER_ORDER -> UnlockRule.LEVELS_1_TO_5_TWO_STARS
-        else -> UnlockRule.LEVELS_1_TO_6_THREE_STARS
+        orderIndex == SECRET_SILVER_ORDER -> UnlockRule.LEVELS_1_TO_4_TWO_STARS
+        else -> UnlockRule.LEVELS_1_TO_5_THREE_STARS
     }
 
     private fun isUnlocked(
@@ -72,8 +72,8 @@ class ComputeUnlockStatusUseCase {
         progressByLevelId[levelId]?.bestStars ?: 0
 
     companion object {
-        private const val STANDARD_MAX_ORDER = 5
-        private const val SECRET_SILVER_ORDER = 6
+        private const val STANDARD_MAX_ORDER = 4
+        private const val SECRET_SILVER_ORDER = 5
         private const val BRONZE_STARS = 1
         private const val SILVER_STARS = 2
         private const val GOLD_STARS = 3

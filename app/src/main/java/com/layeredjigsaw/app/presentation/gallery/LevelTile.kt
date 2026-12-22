@@ -195,6 +195,6 @@ private fun LevelStarsRow(earnedStars: Int, newlyEarnedStars: Int) {
 private fun unlockHintFor(rule: UnlockRule): String = when (rule) {
     UnlockRule.ALWAYS_UNLOCKED,
     UnlockRule.PREVIOUS_LEVEL_ONE_STAR -> stringResource(id = R.string.gallery_unlock_standard_hint)
-    UnlockRule.LEVELS_1_TO_5_TWO_STARS -> stringResource(id = R.string.gallery_unlock_secret_6_hint)
-    UnlockRule.LEVELS_1_TO_6_THREE_STARS -> stringResource(id = R.string.gallery_unlock_secret_7_hint)
+    UnlockRule.LEVELS_1_TO_4_TWO_STARS -> stringResource(id = R.string.gallery_unlock_secret_5_hint)
+    UnlockRule.LEVELS_1_TO_5_THREE_STARS -> stringResource(id = R.string.gallery_unlock_secret_6_hint)
 }

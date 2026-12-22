@@ -30,8 +30,8 @@ class LevelCatalogParserTest {
                       "frontLayerAsset": "puzzles/artist/l1_front.webp"
                     },
                     {
-                      "id": "artist_6",
-                      "orderIndex": 6,
+                      "id": "artist_5",
+                      "orderIndex": 5,
                       "title": "Atelier caché"
                     }
                   ]

@@ -27,8 +27,8 @@
     <string name="gallery_level_number">Artwork %1$d</string>
     <string name="gallery_secret_level_locked">Secret memory locked</string>
     <string name="gallery_unlock_standard_hint">Complete the previous artwork to unlock</string>
-    <string name="gallery_unlock_secret_6_hint">Earn at least 2 stars on artworks 1 to 5</string>
-    <string name="gallery_unlock_secret_7_hint">Earn 3 stars on artworks 1 to 6</string>
+    <string name="gallery_unlock_secret_5_hint">Earn at least 2 stars on artworks 1 to 4</string>
+    <string name="gallery_unlock_secret_6_hint">Earn 3 stars on artworks 1 to 5</string>
     <string name="gallery_choose_rank">Choose difficulty</string>
     <string name="gallery_watch_museum">Rewatch Museum Mode</string>
 

@@ -102,7 +102,7 @@ class LevelCatalogParser(
     companion object {
         const val DEFAULT_THEME_COLOR_HEX = "#F9F7F2"
         const val DEFAULT_UI_COLOR_HEX = "#3F3F3F"
-        private const val SECRET_ORDER_THRESHOLD = 6
+        private const val SECRET_ORDER_THRESHOLD = 5
         private val HEX_COLOR_REGEX = Regex("^#([0-9A-Fa-f]{6}|[0-9A-Fa-f]{8})$")
 
         fun defaultJson(): Json = Json {

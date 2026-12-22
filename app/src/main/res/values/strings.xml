@@ -27,8 +27,8 @@
     <string name="gallery_level_number">Tableau %1$d</string>
     <string name="gallery_secret_level_locked">Souvenir secret verrouillé</string>
     <string name="gallery_unlock_standard_hint">Terminez le tableau précédent pour débloquer</string>
-    <string name="gallery_unlock_secret_6_hint">Obtenez au moins 2 étoiles sur les tableaux 1 à 5</string>
-    <string name="gallery_unlock_secret_7_hint">Obtenez 3 étoiles sur les tableaux 1 à 6</string>
+    <string name="gallery_unlock_secret_5_hint">Obtenez au moins 2 étoiles sur les tableaux 1 à 4</string>
+    <string name="gallery_unlock_secret_6_hint">Obtenez 3 étoiles sur les tableaux 1 à 5</string>
     <string name="gallery_choose_rank">Choisir la difficulté</string>
     <string name="gallery_watch_museum">Revoir en Mode Musée</string>
 
