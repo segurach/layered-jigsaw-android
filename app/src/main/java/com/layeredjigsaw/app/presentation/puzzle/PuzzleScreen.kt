@@ -15,6 +15,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -170,12 +171,19 @@ private fun PuzzleEventEffect(
         viewModel.events.collect { event ->
             when (event) {
                 PuzzleEvent.HapticSnap -> {
+                    withFrameNanos { }
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
                     audioEngine.playSfx(SoundEffect.SNAP)
                 }
                 PuzzleEvent.HapticMerge -> {
+                    withFrameNanos { }
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                     audioEngine.playSfx(SoundEffect.DROP)
+                }
+                PuzzleEvent.HapticReject -> {
+                    withFrameNanos { }
+                    haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    audioEngine.playSfx(SoundEffect.DROP, varyPitch = false)
                 }
                 PuzzleEvent.LayerCompleted -> {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)

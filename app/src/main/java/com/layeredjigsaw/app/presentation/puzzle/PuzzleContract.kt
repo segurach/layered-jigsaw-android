@@ -13,6 +13,12 @@ data class SnapBurst(
     val createdAtMillis: Long
 )
 
+data class RejectionBounce(
+    val clusterId: String,
+    val offsetDelta: BoardPoint,
+    val createdAtMillis: Long
+)
+
 data class PuzzleState(
     val isLoading: Boolean = true,
     val level: LevelDefinition? = null,
@@ -29,7 +35,8 @@ data class PuzzleState(
     val aimCharges: Int = DEFAULT_ASSIST_CHARGES,
     val hudLocked: Boolean = false,
     val showRetryDialog: Boolean = false,
-    val snapBursts: List<SnapBurst> = emptyList()
+    val snapBursts: List<SnapBurst> = emptyList(),
+    val rejectionBounces: List<RejectionBounce> = emptyList()
 ) {
     companion object {
         const val DEFAULT_BOARD_SIZE = 900f
@@ -65,6 +72,7 @@ sealed interface PuzzleIntent {
 sealed interface PuzzleEvent {
     data object HapticSnap : PuzzleEvent
     data object HapticMerge : PuzzleEvent
+    data object HapticReject : PuzzleEvent
     data object LayerCompleted : PuzzleEvent
     data object ResetCameraView : PuzzleEvent
     data class NavigateToMuseum(val levelId: String) : PuzzleEvent

@@ -107,4 +107,27 @@ class SnapAndClusterUseCaseTest {
         assertThat(snapped.lockedPieceIds).containsExactly(p00.id, p10.id, p20.id)
         assertThat(snapped.layer.pieces.first { it.id == p20.id }.currentPosition).isEqualTo(BoardPoint(200f, 0f))
     }
+
+    @Test
+    fun `snapThresholdRatioFor tightens progressively across Bronze Silver and Gold`() {
+        val bronze = SnapAndClusterUseCase.snapThresholdRatioFor(DifficultyRank.BRONZE)
+        val silver = SnapAndClusterUseCase.snapThresholdRatioFor(DifficultyRank.SILVER)
+        val gold = SnapAndClusterUseCase.snapThresholdRatioFor(DifficultyRank.GOLD)
+
+        assertThat(bronze).isGreaterThan(silver)
+        assertThat(silver).isGreaterThan(gold)
+        assertThat(gold).isEqualTo(0.15f)
+    }
+
+    @Test
+    fun `isClusterInsideBoard detects board interior versus outer sorting mat`() {
+        val layer = backLayer3x3()
+        val p00 = layer.pieces.first { it.coord == GridCoord(0, 0) }
+
+        val insideLayer = snapAndCluster.placeFromDeck(layer, p00.id, BoardPoint(180f, 180f)).layer
+        val outsideLayer = snapAndCluster.placeFromDeck(layer, p00.id, BoardPoint(-120f, 180f)).layer
+
+        assertThat(snapAndCluster.isClusterInsideBoard(insideLayer, p00.id, 300f, 300f)).isTrue()
+        assertThat(snapAndCluster.isClusterInsideBoard(outsideLayer, p00.id, 300f, 300f)).isFalse()
+    }
 }

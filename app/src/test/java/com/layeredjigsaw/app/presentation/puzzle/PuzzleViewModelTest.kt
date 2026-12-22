@@ -6,10 +6,12 @@ import com.layeredjigsaw.app.domain.model.AlphaMask
 import com.layeredjigsaw.app.domain.model.BoardPoint
 import com.layeredjigsaw.app.domain.model.CharacterDefinition
 import com.layeredjigsaw.app.domain.model.DifficultyRank
+import com.layeredjigsaw.app.domain.model.FullOpaqueAlphaMask
 import com.layeredjigsaw.app.domain.model.LayerId
 import com.layeredjigsaw.app.domain.model.LevelDefinition
 import com.layeredjigsaw.app.domain.model.LevelProgress
 import com.layeredjigsaw.app.domain.model.PendingReward
+import com.layeredjigsaw.app.domain.model.PieceLocation
 import com.layeredjigsaw.app.domain.model.SavedPuzzleSession
 import com.layeredjigsaw.app.domain.repository.LevelRepository
 import com.layeredjigsaw.app.domain.repository.ProgressRepository
@@ -117,6 +119,46 @@ class PuzzleViewModelTest {
         advanceTimeBy(4_000L)
         assertThat(viewModel.state.value.ghostActive).isFalse()
     }
+
+    @Test
+    fun `dropping piece on wrong cell inside board bounces back to start and emits HapticReject`() =
+        runTest(testDispatcher) {
+            val viewModel = PuzzleViewModel(
+                levelId = "artist_1",
+                rank = DifficultyRank.GOLD,
+                levelRepository = FakeLevelRepository(),
+                progressRepository = FakeProgressRepository(),
+                sessionRepository = FakeSessionRepository(),
+                useCases = useCases,
+                seedProvider = { 42L },
+                clockMillis = { 5_000L }
+            )
+            advanceUntilIdle()
+            viewModel.handleIntent(PuzzleIntent.InitializeBoard(800f, 800f, FullOpaqueAlphaMask))
+            advanceUntilIdle()
+
+            val startPos = BoardPoint(-150f, 200f)
+            viewModel.handleIntent(PuzzleIntent.DrawFromDeck(LayerId.BACK, startPos))
+            val backPieces = viewModel.state.value.puzzle?.layers?.get(LayerId.BACK)?.pieces.orEmpty()
+            val drawnPiece = backPieces.first { it.location == PieceLocation.ON_BOARD }
+            val wrongTarget = BoardPoint(
+                x = if (drawnPiece.targetPosition.x < 400f) 600f else 100f,
+                y = if (drawnPiece.targetPosition.y < 400f) 600f else 100f
+            )
+
+            viewModel.events.test {
+                viewModel.handleIntent(PuzzleIntent.StartDragCluster(drawnPiece.clusterId))
+                viewModel.handleIntent(PuzzleIntent.MoveDraggedCluster(wrongTarget - startPos))
+                viewModel.handleIntent(PuzzleIntent.EndDragCluster)
+                advanceUntilIdle()
+
+                assertThat(awaitItem()).isEqualTo(PuzzleEvent.HapticReject)
+                val updated = viewModel.state.value.puzzle?.layers?.get(LayerId.BACK)?.pieces
+                    ?.first { it.id == drawnPiece.id }
+                assertThat(updated?.currentPosition).isEqualTo(startPos)
+                assertThat(viewModel.state.value.rejectionBounces).hasSize(1)
+            }
+        }
 
     private class FakeLevelRepository : LevelRepository {
         override suspend fun loadCharacters(): List<CharacterDefinition> = listOf(

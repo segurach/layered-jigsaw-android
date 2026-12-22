@@ -117,6 +117,22 @@ class SnapAndClusterUseCase {
         }
     }
 
+    fun isClusterInsideBoard(
+        layer: LayerBoardState,
+        clusterId: String,
+        boardWidth: Float,
+        boardHeight: Float
+    ): Boolean {
+        val halfW = layer.pieceWidth / 2f
+        val halfH = layer.pieceHeight / 2f
+        return layer.pieces.any { piece ->
+            piece.clusterId == clusterId &&
+                piece.location == PieceLocation.ON_BOARD &&
+                (piece.currentPosition.x + halfW) in 0f..boardWidth &&
+                (piece.currentPosition.y + halfH) in 0f..boardHeight
+        }
+    }
+
     private fun isWithinTargetSnap(clusterPieces: List<PuzzlePiece>, snapThreshold: Float): Boolean =
         clusterPieces.any { piece -> piece.currentPosition.distanceTo(piece.targetPosition) <= snapThreshold }
 
@@ -170,28 +186,19 @@ class SnapAndClusterUseCase {
         }
 
         val anchorClusterId = matchingClusters.keys.first()
-        val draggedShift = matchingClusters.getValue(anchorClusterId)
         val allMergedIds = matchingClusters.keys + draggedClusterId
         val anchorPiece = candidateOthers.first { it.clusterId == anchorClusterId }
 
         val realignedPieces = layer.pieces.map { piece ->
-            when {
-                piece.clusterId == draggedClusterId && piece.location == PieceLocation.ON_BOARD -> {
-                    piece.copy(
-                        currentPosition = piece.currentPosition + draggedShift,
-                        clusterId = anchorClusterId
-                    )
-                }
-
-                piece.clusterId in matchingClusters.keys && piece.location == PieceLocation.ON_BOARD -> {
-                    val alignedPos = anchorPiece.currentPosition + (piece.targetPosition - anchorPiece.targetPosition)
-                    piece.copy(
-                        currentPosition = alignedPos,
-                        clusterId = anchorClusterId
-                    )
-                }
-
-                else -> piece
+            val shouldMerge = piece.clusterId in allMergedIds && piece.location == PieceLocation.ON_BOARD
+            if (shouldMerge) {
+                val alignedPos = anchorPiece.currentPosition + (piece.targetPosition - anchorPiece.targetPosition)
+                piece.copy(
+                    currentPosition = alignedPos,
+                    clusterId = anchorClusterId
+                )
+            } else {
+                piece
             }
         }
 
@@ -235,6 +242,14 @@ class SnapAndClusterUseCase {
 
     companion object {
         const val DEFAULT_SNAP_THRESHOLD_RATIO = 0.25f
+        const val SILVER_SNAP_THRESHOLD_RATIO = 0.20f
+        const val GOLD_SNAP_THRESHOLD_RATIO = 0.15f
         const val DEFAULT_CLUSTER_THRESHOLD_RATIO = 0.10f
+
+        fun snapThresholdRatioFor(rank: com.layeredjigsaw.app.domain.model.DifficultyRank): Float = when (rank) {
+            com.layeredjigsaw.app.domain.model.DifficultyRank.BRONZE -> DEFAULT_SNAP_THRESHOLD_RATIO
+            com.layeredjigsaw.app.domain.model.DifficultyRank.SILVER -> SILVER_SNAP_THRESHOLD_RATIO
+            com.layeredjigsaw.app.domain.model.DifficultyRank.GOLD -> GOLD_SNAP_THRESHOLD_RATIO
+        }
     }
 }

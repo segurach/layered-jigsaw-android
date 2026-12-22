@@ -61,6 +61,7 @@ class PuzzleViewModel(
 
     private var allCharacterLevels: List<LevelDefinition> = emptyList()
     private var lastAlphaMask: AlphaMask = FullOpaqueAlphaMask
+    private var dragStartPositions: Map<String, BoardPoint> = emptyMap()
     private var autoSaveJob: Job? = null
     private var ghostTimerJob: Job? = null
     private var aimTimerJob: Job? = null
@@ -146,7 +147,8 @@ class PuzzleViewModel(
             val dropResult = useCases.snapAndCluster.placeFromDeck(
                 layer = activeLayerState,
                 pieceId = nextPieceId,
-                dropPosition = dropPosition
+                dropPosition = dropPosition,
+                snapThresholdRatio = SnapAndClusterUseCase.snapThresholdRatioFor(rank)
             )
             applyDropResult(currentPuzzle, dropResult)
         }
@@ -154,10 +156,12 @@ class PuzzleViewModel(
 
     private fun onStartDragCluster(clusterId: String) {
         val activeLayer = _state.value.puzzle?.let { it.layers[it.activeLayer] } ?: return
-        val touchedPiece = activeLayer.pieces.firstOrNull {
+        val clusterPieces = activeLayer.pieces.filter {
             it.clusterId == clusterId && it.location == PieceLocation.ON_BOARD
         }
+        val touchedPiece = clusterPieces.firstOrNull()
         if (touchedPiece != null) {
+            dragStartPositions = clusterPieces.associate { it.id to it.currentPosition }
             _state.update {
                 it.copy(
                     draggedClusterId = clusterId,
@@ -184,11 +188,68 @@ class PuzzleViewModel(
         val clusterId = current.draggedClusterId
         val puzzle = current.puzzle
         val activeLayer = puzzle?.layers?.get(puzzle.activeLayer)
-        if (clusterId != null && puzzle != null && activeLayer != null) {
-            _state.update { it.copy(draggedClusterId = null) }
-            val dropResult = useCases.snapAndCluster.dropCluster(activeLayer, clusterId)
+        val startPositions = dragStartPositions
+        dragStartPositions = emptyMap()
+        if (clusterId == null || puzzle == null || activeLayer == null) return
+
+        _state.update { it.copy(draggedClusterId = null) }
+        val snapRatio = SnapAndClusterUseCase.snapThresholdRatioFor(rank)
+        val dropResult = useCases.snapAndCluster.dropCluster(
+            layer = activeLayer,
+            clusterId = clusterId,
+            snapThresholdRatio = snapRatio
+        )
+        val shouldReject = !dropResult.snappedToTarget &&
+            dropResult.mergedClusterIds.isEmpty() &&
+            useCases.snapAndCluster.isClusterInsideBoard(
+                layer = dropResult.layer,
+                clusterId = clusterId,
+                boardWidth = current.boardWidth,
+                boardHeight = current.boardHeight
+            )
+
+        if (shouldReject) {
+            rejectClusterToStart(puzzle, dropResult.layer, clusterId, startPositions)
+        } else {
             applyDropResult(puzzle, dropResult)
         }
+    }
+
+    private fun rejectClusterToStart(
+        currentPuzzle: GeneratedPuzzle,
+        activeLayer: com.layeredjigsaw.app.domain.model.LayerBoardState,
+        clusterId: String,
+        startPositions: Map<String, BoardPoint>
+    ) {
+        val anchor = activeLayer.pieces.firstOrNull { it.clusterId == clusterId && it.id in startPositions }
+        val startPos = anchor?.let { startPositions[it.id] }
+        if (anchor == null || startPos == null) return
+
+        val visualOffset = anchor.currentPosition - startPos
+        val restoredLayer = activeLayer.copy(
+            pieces = activeLayer.pieces.map { piece ->
+                val savedPos = startPositions[piece.id]
+                if (piece.clusterId == clusterId && savedPos != null) {
+                    piece.copy(currentPosition = savedPos)
+                } else {
+                    piece
+                }
+            }
+        )
+        val updatedLayers = currentPuzzle.layers.toMutableMap().apply { put(restoredLayer.layer, restoredLayer) }
+        val bounce = RejectionBounce(
+            clusterId = clusterId,
+            offsetDelta = visualOffset,
+            createdAtMillis = clockMillis()
+        )
+        _state.update { state ->
+            state.copy(
+                puzzle = currentPuzzle.copy(layers = updatedLayers),
+                rejectionBounces = (state.rejectionBounces.filterNot { it.clusterId == clusterId } + bounce)
+                    .takeLast(MAX_ACTIVE_BOUNCES)
+            )
+        }
+        emitEvent(PuzzleEvent.HapticReject)
     }
 
     private fun applyDropResult(currentPuzzle: GeneratedPuzzle, dropResult: DropResult) {
@@ -335,7 +396,8 @@ class PuzzleViewModel(
                 aimPieceId = null,
                 aimCharges = PuzzleState.DEFAULT_ASSIST_CHARGES,
                 showRetryDialog = false,
-                snapBursts = emptyList()
+                snapBursts = emptyList(),
+                rejectionBounces = emptyList()
             )
         }
         viewModelScope.launch {
@@ -411,6 +473,7 @@ class PuzzleViewModel(
         private const val GHOST_DURATION_MS = 3_500L
         private const val AIM_DURATION_MS = 4_000L
         private const val MAX_ACTIVE_BURSTS = 12
+        private const val MAX_ACTIVE_BOUNCES = 8
 
         fun factory(
             levelId: String,
