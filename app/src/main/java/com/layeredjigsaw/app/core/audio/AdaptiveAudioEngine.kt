@@ -53,8 +53,27 @@ class AdaptiveAudioEngine(
     private val currentVolumes = floatArrayOf(0f, 0f, 0f)
     private var fadeJob: Job? = null
     private var isMusicRunning = false
+    private var muted = false
+    private var lastActiveLayerIndex = 0
+
+    fun isMuted(): Boolean = muted
+
+    fun setMuted(isMuted: Boolean) {
+        if (muted == isMuted) return
+        muted = isMuted
+        if (!isMusicRunning) return
+        val targets = if (muted) {
+            FloatArray(LAYER_VOLUMES.size) { 0f }
+        } else {
+            FloatArray(LAYER_VOLUMES.size) { idx ->
+                if (idx <= lastActiveLayerIndex) LAYER_VOLUMES[idx] else 0f
+            }
+        }
+        crossfadeTo(targets)
+    }
 
     fun playSfx(effect: SoundEffect, varyPitch: Boolean = true) {
+        if (muted) return
         val sampleId = sfxIds[effect] ?: return
         val pitch = if (varyPitch) {
             MIN_PITCH + pitchRandom.nextFloat() * (MAX_PITCH - MIN_PITCH)
@@ -65,6 +84,7 @@ class AdaptiveAudioEngine(
     }
 
     fun startAdaptiveMusic(initialActiveLayerIndex: Int = 0) {
+        lastActiveLayerIndex = initialActiveLayerIndex
         if (isMusicRunning) {
             setActiveMusicLayer(initialActiveLayerIndex)
             return
@@ -74,7 +94,7 @@ class AdaptiveAudioEngine(
         rawTracks.forEachIndexed { index, rawRes ->
             val player = runCatching { MediaPlayer.create(appContext, rawRes) }.getOrNull() ?: return@forEachIndexed
             player.isLooping = true
-            val initialVol = if (index <= initialActiveLayerIndex) LAYER_VOLUMES[index] else 0f
+            val initialVol = if (!muted && index <= initialActiveLayerIndex) LAYER_VOLUMES[index] else 0f
             player.setVolume(initialVol, initialVol)
             currentVolumes[index] = initialVol
             musicPlayers.add(player)
@@ -84,9 +104,14 @@ class AdaptiveAudioEngine(
     }
 
     fun setActiveMusicLayer(activeLayerIndex: Int) {
+        lastActiveLayerIndex = activeLayerIndex
         if (!isMusicRunning) return
-        val targets = FloatArray(LAYER_VOLUMES.size) { idx ->
-            if (idx <= activeLayerIndex) LAYER_VOLUMES[idx] else 0f
+        val targets = if (muted) {
+            FloatArray(LAYER_VOLUMES.size) { 0f }
+        } else {
+            FloatArray(LAYER_VOLUMES.size) { idx ->
+                if (idx <= activeLayerIndex) LAYER_VOLUMES[idx] else 0f
+            }
         }
         crossfadeTo(targets)
     }

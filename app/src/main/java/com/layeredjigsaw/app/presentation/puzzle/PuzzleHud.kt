@@ -36,7 +36,9 @@ fun PuzzleTopHud(
     levelTitle: String,
     activeLayerIndex: Int,
     hudLocked: Boolean,
+    isMuted: Boolean,
     onBack: () -> Unit,
+    onToggleMute: () -> Unit,
     onToggleLock: () -> Unit,
     onRequestRetry: () -> Unit,
     modifier: Modifier = Modifier
@@ -84,28 +86,61 @@ fun PuzzleTopHud(
                 )
             }
 
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onToggleLock) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_hud_lock),
-                        contentDescription = stringResource(
-                            id = if (hudLocked) R.string.puzzle_hud_unlock else R.string.puzzle_hud_lock
-                        ),
-                        tint = if (hudLocked) {
-                            extendedColors.rankGold
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        }
-                    )
+            PuzzleTopHudActions(
+                isMuted = isMuted,
+                hudLocked = hudLocked,
+                onToggleMute = onToggleMute,
+                onToggleLock = onToggleLock,
+                onRequestRetry = onRequestRetry
+            )
+        }
+    }
+}
+
+@Composable
+private fun PuzzleTopHudActions(
+    isMuted: Boolean,
+    hudLocked: Boolean,
+    onToggleMute: () -> Unit,
+    onToggleLock: () -> Unit,
+    onRequestRetry: () -> Unit
+) {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        IconButton(onClick = onToggleMute) {
+            Icon(
+                painter = painterResource(
+                    id = if (isMuted) R.drawable.ic_hud_volume_off else R.drawable.ic_hud_volume_on
+                ),
+                contentDescription = stringResource(
+                    id = if (isMuted) R.string.puzzle_audio_unmute else R.string.puzzle_audio_mute
+                ),
+                tint = if (isMuted) {
+                    MaterialTheme.colorScheme.onSurfaceVariant
+                } else {
+                    MaterialTheme.colorScheme.onSurface
                 }
-                IconButton(onClick = onRequestRetry) {
-                    Icon(
-                        painter = painterResource(id = R.drawable.ic_hud_retry),
-                        contentDescription = stringResource(id = R.string.action_retry),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
+            )
+        }
+        IconButton(onClick = onToggleLock) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_hud_lock),
+                contentDescription = stringResource(
+                    id = if (hudLocked) R.string.puzzle_hud_unlock else R.string.puzzle_hud_lock
+                ),
+                tint = if (hudLocked) {
+                    extendedColors.rankGold
+                } else {
+                    MaterialTheme.colorScheme.onSurfaceVariant
                 }
-            }
+            )
+        }
+        IconButton(onClick = onRequestRetry) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_hud_retry),
+                contentDescription = stringResource(id = R.string.action_retry),
+                tint = MaterialTheme.colorScheme.onSurface
+            )
         }
     }
 }

@@ -23,6 +23,8 @@ data class GalleryState(
     val isLoading: Boolean = true,
     val characterName: String = "",
     val characterSubtitle: String = "",
+    val earnedStars: Int = 0,
+    val totalStars: Int = 0,
     val levels: List<LevelTileUiModel> = emptyList(),
     val selectedLevel: LevelTileUiModel? = null,
     val pendingRewards: List<PendingReward> = emptyList()

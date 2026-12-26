@@ -13,9 +13,12 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 private val AimHighlightColor = Color(0xFFDEB355)
+private val RejectHaloColor = Color(0xFFD96B43)
 private const val AIM_DASH_ON = 14f
 private const val AIM_DASH_OFF = 10f
 private const val AIM_STROKE_WIDTH = 5f
+private const val REJECT_HALO_STROKE_WIDTH = 5.5f
+private const val REJECT_HALO_DURATION_MS = 280L
 internal const val BURST_DURATION_MS = 550L
 internal const val REJECT_BOUNCE_DURATION_MS = 380L
 private const val BURST_PARTICLE_COUNT = 8
@@ -85,6 +88,41 @@ internal fun DrawScope.drawAimTarget(state: PuzzleState, layer: LayerBoardState)
             strokeWidth = AIM_STROKE_WIDTH,
             pathEffect = PathEffect.dashPathEffect(floatArrayOf(AIM_DASH_ON, AIM_DASH_OFF), 0f)
         )
+    }
+}
+
+internal fun DrawScope.drawRejectionHalos(
+    bounces: List<RejectionBounce>,
+    layer: LayerBoardState,
+    bounceOffsets: Map<String, com.layeredjigsaw.app.domain.model.BoardPoint>,
+    nowMillis: Long
+) {
+    if (bounces.isEmpty()) return
+    val pieceSize = Size(layer.pieceWidth, layer.pieceHeight)
+    bounces.forEach { bounce ->
+        val elapsed = (nowMillis - bounce.createdAtMillis).coerceAtLeast(0L)
+        if (elapsed >= REJECT_HALO_DURATION_MS) return@forEach
+        val alpha = (1f - elapsed.toFloat() / REJECT_HALO_DURATION_MS.toFloat()).coerceIn(0f, 1f)
+        val visualOffset = bounceOffsets[bounce.clusterId] ?: com.layeredjigsaw.app.domain.model.BoardPoint.ZERO
+        layer.pieces
+            .filter { it.clusterId == bounce.clusterId && it.location == PieceLocation.ON_BOARD }
+            .forEach { piece ->
+                val topLeft = Offset(
+                    x = piece.currentPosition.x + visualOffset.x,
+                    y = piece.currentPosition.y + visualOffset.y
+                )
+                drawRect(
+                    color = RejectHaloColor.copy(alpha = alpha * 0.22f),
+                    topLeft = topLeft,
+                    size = pieceSize
+                )
+                drawRect(
+                    color = RejectHaloColor.copy(alpha = alpha * 0.85f),
+                    topLeft = topLeft,
+                    size = pieceSize,
+                    style = Stroke(width = REJECT_HALO_STROKE_WIDTH)
+                )
+            }
     }
 }
 

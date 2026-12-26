@@ -140,6 +140,7 @@ fun PuzzleScreen(
                 layerBitmaps = layerBitmaps,
                 camera = camera,
                 viewportSize = viewportSize,
+                insets = insets,
                 audioEngine = audioEngine,
                 onViewportChanged = { viewportSize = it },
                 onIntent = viewModel::handleIntent
@@ -259,10 +260,12 @@ private fun PuzzleActiveStage(
     layerBitmaps: Map<LayerId, ImageBitmap>,
     camera: CameraTransformState,
     viewportSize: IntSize,
+    insets: BoardViewportInsets,
     audioEngine: AdaptiveAudioEngine,
     onViewportChanged: (IntSize) -> Unit,
     onIntent: (PuzzleIntent) -> Unit
 ) {
+    var isMuted by remember(audioEngine) { mutableStateOf(audioEngine.isMuted()) }
     Box(modifier = Modifier.fillMaxSize()) {
         PuzzleBoardCanvas(
             state = state,
@@ -274,7 +277,19 @@ private fun PuzzleActiveStage(
                 onIntent(PuzzleIntent.StartDragCluster(it))
             },
             onMoveDraggedCluster = { onIntent(PuzzleIntent.MoveDraggedCluster(it)) },
-            onEndDragCluster = { onIntent(PuzzleIntent.EndDragCluster) }
+            onEndDragCluster = { onIntent(PuzzleIntent.EndDragCluster) },
+            onDoubleTapBoard = { boardPoint ->
+                if (viewportSize.width > 0 && viewportSize.height > 0) {
+                    camera.toggleDoubleTapZoom(
+                        viewportWidth = viewportSize.width.toFloat(),
+                        viewportHeight = viewportSize.height.toFloat(),
+                        boardPoint = boardPoint,
+                        gridSize = state.rank.gridSize,
+                        topInsetPx = insets.topPx,
+                        bottomInsetPx = insets.bottomPx
+                    )
+                }
+            }
         )
 
         PuzzleHudOverlays(
@@ -284,6 +299,12 @@ private fun PuzzleActiveStage(
             camera = camera,
             viewportSize = viewportSize,
             audioEngine = audioEngine,
+            isMuted = isMuted,
+            onToggleMute = {
+                val next = !isMuted
+                isMuted = next
+                audioEngine.setMuted(next)
+            },
             onIntent = onIntent,
             modifier = Modifier.fillMaxSize()
         )
@@ -298,6 +319,8 @@ private fun PuzzleHudOverlays(
     camera: CameraTransformState,
     viewportSize: IntSize,
     audioEngine: AdaptiveAudioEngine,
+    isMuted: Boolean,
+    onToggleMute: () -> Unit,
     onIntent: (PuzzleIntent) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -315,7 +338,9 @@ private fun PuzzleHudOverlays(
                 levelTitle = state.level?.title.orEmpty(),
                 activeLayerIndex = puzzle.activeLayer.index,
                 hudLocked = state.hudLocked,
+                isMuted = isMuted,
                 onBack = { onIntent(PuzzleIntent.NavigateBack) },
+                onToggleMute = onToggleMute,
                 onToggleLock = { onIntent(PuzzleIntent.ToggleHudLock) },
                 onRequestRetry = { onIntent(PuzzleIntent.RequestRetry) }
             )

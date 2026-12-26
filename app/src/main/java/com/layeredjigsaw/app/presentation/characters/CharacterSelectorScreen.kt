@@ -5,14 +5,18 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,12 +26,14 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.layeredjigsaw.app.BuildConfig
 import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.domain.model.DifficultyRank
 import kotlin.math.absoluteValue
 
 private const val MIN_PAGE_SCALE = 0.88f
@@ -37,6 +43,7 @@ private const val MIN_PAGE_ALPHA = 0.65f
 fun CharacterSelectorScreen(
     viewModel: CharacterSelectorViewModel,
     onNavigateToGallery: (String) -> Unit,
+    onNavigateToPuzzle: (String, DifficultyRank) -> Unit,
     onNavigateToDiagnostics: () -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -46,6 +53,7 @@ fun CharacterSelectorScreen(
         viewModel.events.collect { event ->
             when (event) {
                 is CharacterSelectorEvent.NavigateToGallery -> onNavigateToGallery(event.characterId)
+                is CharacterSelectorEvent.NavigateToPuzzle -> onNavigateToPuzzle(event.levelId, event.rank)
                 CharacterSelectorEvent.NavigateToDiagnostics -> onNavigateToDiagnostics()
             }
         }
@@ -83,8 +91,49 @@ fun CharacterSelectorScreen(
                 }
             }
 
-            VersionFooter(
-                onVersionTap = { viewModel.handleIntent(CharacterSelectorIntent.OnVersionTap) }
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                state.resumeSession?.let { resume ->
+                    ResumeSessionButton(
+                        resume = resume,
+                        onClick = { viewModel.handleIntent(CharacterSelectorIntent.ResumeActiveSession) }
+                    )
+                }
+                VersionFooter(
+                    onVersionTap = { viewModel.handleIntent(CharacterSelectorIntent.OnVersionTap) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ResumeSessionButton(resume: ResumeSessionUiModel, onClick: () -> Unit) {
+    val rankLabel = stringResource(
+        id = when (resume.rank) {
+            DifficultyRank.BRONZE -> R.string.rank_bronze_title
+            DifficultyRank.SILVER -> R.string.rank_silver_title
+            DifficultyRank.GOLD -> R.string.rank_gold_title
+        }
+    )
+    Button(
+        onClick = onClick,
+        modifier = Modifier.padding(horizontal = 24.dp)
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_hud_play),
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Text(
+                text = stringResource(id = R.string.characters_resume_format, resume.levelTitle, rankLabel),
+                style = MaterialTheme.typography.labelLarge
             )
         }
     }

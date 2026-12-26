@@ -4,11 +4,14 @@ import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
 import com.layeredjigsaw.app.domain.model.CharacterDefinition
 import com.layeredjigsaw.app.domain.model.DifficultyRank
+import com.layeredjigsaw.app.domain.model.LayerId
 import com.layeredjigsaw.app.domain.model.LevelDefinition
 import com.layeredjigsaw.app.domain.model.LevelProgress
 import com.layeredjigsaw.app.domain.model.PendingReward
+import com.layeredjigsaw.app.domain.model.SavedPuzzleSession
 import com.layeredjigsaw.app.domain.repository.LevelRepository
 import com.layeredjigsaw.app.domain.repository.ProgressRepository
+import com.layeredjigsaw.app.domain.repository.SessionRepository
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.Flow
@@ -101,6 +104,37 @@ class CharacterSelectorViewModelTest {
         }
     }
 
+    @Test
+    fun `active saved session exposes resumeSession and emits NavigateToPuzzle`() = runTest(testDispatcher) {
+        val saved = SavedPuzzleSession(
+            levelId = "artist_1",
+            rank = DifficultyRank.GOLD,
+            seed = 123L,
+            activeLayer = LayerId.MIDDLE,
+            ghostCharges = 2,
+            aimCharges = 1,
+            autoZoomEnabled = false,
+            placedPieces = emptyList()
+        )
+        val vm = CharacterSelectorViewModel(
+            levelRepository = FakeLevelRepository(sampleCharacters()),
+            progressRepository = FakeProgressRepository(emptyMap()),
+            diagnosticsEnabled = false,
+            sessionRepository = FakeSessionRepository(saved)
+        )
+        advanceUntilIdle()
+
+        assertThat(vm.state.value.resumeSession).isEqualTo(
+            ResumeSessionUiModel("artist_1", "artist_1", DifficultyRank.GOLD)
+        )
+        vm.events.test {
+            vm.handleIntent(CharacterSelectorIntent.ResumeActiveSession)
+            assertThat(awaitItem()).isEqualTo(
+                CharacterSelectorEvent.NavigateToPuzzle("artist_1", DifficultyRank.GOLD)
+            )
+        }
+    }
+
     private fun sampleCharacters(): List<CharacterDefinition> = listOf(
         CharacterDefinition(
             id = "artist",
@@ -160,5 +194,16 @@ class CharacterSelectorViewModelTest {
         ) = Unit
 
         override suspend fun consumePendingRewards() = Unit
+    }
+
+    private class FakeSessionRepository(initial: SavedPuzzleSession?) : SessionRepository {
+        private val session = MutableStateFlow(initial)
+        override val sessionFlow: Flow<SavedPuzzleSession?> = session
+        override suspend fun saveSession(session: SavedPuzzleSession) {
+            this.session.value = session
+        }
+        override suspend fun clearSession() {
+            session.value = null
+        }
     }
 }

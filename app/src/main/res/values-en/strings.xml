@@ -19,6 +19,7 @@
     <!-- Character selector -->
     <string name="characters_title">Memory Sketchbooks</string>
     <string name="characters_stars_progress">%1$d / %2$d stars</string>
+    <string name="characters_resume_format">Resume · %1$s (%2$s)</string>
     <string name="characters_locked_label">Coming soon</string>
     <string name="character_artist_name">The Artist</string>
     <string name="character_artist_subtitle">Studio of paper and light</string>
@@ -55,12 +56,17 @@
     <string name="puzzle_hud_lock">Pin controls</string>
     <string name="puzzle_hud_unlock">Auto-hide controls</string>
     <string name="puzzle_hud_show">Show controls</string>
+    <string name="puzzle_audio_mute">Mute audio</string>
+    <string name="puzzle_audio_unmute">Unmute audio</string>
     <string name="puzzle_retry_confirm_title">Restart this artwork?</string>
     <string name="puzzle_retry_confirm_message">Your current progress on this artwork will be reset.</string>
 
     <!-- Museum Mode -->
     <string name="museum_title">Museum Mode</string>
     <string name="museum_victory_badge">Memory restored</string>
+    <string name="museum_toggle_caption">Show or hide caption</string>
+    <string name="museum_pause_video">Pause video</string>
+    <string name="museum_play_video">Play video</string>
 
     <!-- Embedded Diagnostics (Rule 1) -->
     <string name="diagnostic_title">Diagnostic Console</string>

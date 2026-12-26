@@ -1,5 +1,6 @@
 package com.layeredjigsaw.app.presentation.gallery
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -8,12 +9,15 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -21,10 +25,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.domain.model.DifficultyRank
 import kotlinx.coroutines.delay
 
@@ -70,6 +77,8 @@ fun GalleryScreen(
             GalleryTopBar(
                 title = state.characterName,
                 subtitle = state.characterSubtitle,
+                earnedStars = state.earnedStars,
+                totalStars = state.totalStars,
                 onBack = { viewModel.handleIntent(GalleryIntent.NavigateBack) }
             )
 
@@ -115,7 +124,8 @@ fun GalleryScreen(
 }
 
 @Composable
-private fun GalleryTopBar(title: String, subtitle: String, onBack: () -> Unit) {
+private fun GalleryTopBar(title: String, subtitle: String, earnedStars: Int, totalStars: Int, onBack: () -> Unit) {
+    val extendedColors = LayeredJigsawTheme.extendedColors
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -137,8 +147,38 @@ private fun GalleryTopBar(title: String, subtitle: String, onBack: () -> Unit) {
                 )
             }
         }
-        TextButton(onClick = onBack) {
-            Text(text = stringResource(id = R.string.action_back))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            if (totalStars > 0) {
+                Surface(
+                    shape = MaterialTheme.shapes.extraLarge,
+                    color = extendedColors.rankGoldContainer,
+                    border = BorderStroke(1.dp, extendedColors.rankGold)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Icon(
+                            painter = painterResource(id = R.drawable.ic_star_filled),
+                            contentDescription = null,
+                            tint = Color.Unspecified,
+                            modifier = Modifier.size(14.dp)
+                        )
+                        Text(
+                            text = "$earnedStars/$totalStars",
+                            style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+                }
+            }
+            TextButton(onClick = onBack) {
+                Text(text = stringResource(id = R.string.action_back))
+            }
         }
     }
 }

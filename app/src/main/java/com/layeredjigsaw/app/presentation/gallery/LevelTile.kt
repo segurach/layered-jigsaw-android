@@ -44,7 +44,7 @@ import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.domain.model.UnlockRule
 import kotlinx.coroutines.delay
 
-private const val TILE_IMAGE_ASPECT_RATIO = 1f
+private const val TILE_IMAGE_ASPECT_RATIO = 0.72f
 private const val STAR_COUNT = 3
 private const val STAR_CASCADE_DELAY_MS = 180L
 private const val UNLOCK_PULSE_SCALE = 1.04f

@@ -19,6 +19,7 @@
     <!-- Sélection de personnages -->
     <string name="characters_title">Carnets de Souvenirs</string>
     <string name="characters_stars_progress">%1$d / %2$d étoiles</string>
+    <string name="characters_resume_format">Reprendre · %1$s (%2$s)</string>
     <string name="characters_locked_label">À venir</string>
     <string name="character_artist_name">L’Artiste</string>
     <string name="character_artist_subtitle">Atelier de papier et lumière</string>
@@ -55,12 +56,17 @@
     <string name="puzzle_hud_lock">Épingler les contrôles</string>
     <string name="puzzle_hud_unlock">Masquage auto des contrôles</string>
     <string name="puzzle_hud_show">Afficher les contrôles</string>
+    <string name="puzzle_audio_mute">Couper le son</string>
+    <string name="puzzle_audio_unmute">Activer le son</string>
     <string name="puzzle_retry_confirm_title">Recommencer ce tableau ?</string>
     <string name="puzzle_retry_confirm_message">Votre progression actuelle sur ce tableau sera réinitialisée.</string>
 
     <!-- Mode Musée -->
     <string name="museum_title">Mode Musée</string>
     <string name="museum_victory_badge">Souvenir restauré</string>
+    <string name="museum_toggle_caption">Afficher ou masquer la légende</string>
+    <string name="museum_pause_video">Mettre la vidéo en pause</string>
+    <string name="museum_play_video">Lire la vidéo</string>
 
     <!-- Diagnostic embarqué (Règle 1) -->
     <string name="diagnostic_title">Console de diagnostic</string>

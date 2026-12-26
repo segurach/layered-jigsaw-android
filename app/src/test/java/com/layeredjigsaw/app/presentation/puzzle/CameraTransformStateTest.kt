@@ -103,4 +103,24 @@ class CameraTransformStateTest {
         assertThat(camera.offset.y).isEqualTo(400f)
         assertThat(camera.screenToBoard(Offset(500f, 900f))).isEqualTo(BoardPoint(250f, 250f))
     }
+
+    @Test
+    fun `toggleDoubleTapZoom zooms into tapped point then resets to fit scale`() {
+        val camera = CameraTransformState()
+        camera.fitBoard(
+            viewportWidth = 1000f,
+            viewportHeight = 1000f,
+            boardWidth = 500f,
+            boardHeight = 500f,
+            gridSize = 8,
+            paddingRatio = 0f
+        )
+        val fitScale = camera.scale
+
+        camera.toggleDoubleTapZoom(1000f, 1000f, BoardPoint(100f, 100f), gridSize = 8)
+        assertThat(camera.scale).isGreaterThan(fitScale)
+
+        camera.toggleDoubleTapZoom(1000f, 1000f, BoardPoint(100f, 100f), gridSize = 8)
+        assertThat(camera.scale).isWithin(0.01f).of(fitScale)
+    }
 }

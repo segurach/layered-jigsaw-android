@@ -55,12 +55,16 @@ private fun NavGraphBuilder.charactersRoute(appContainer: AppContainer, navContr
             factory = CharacterSelectorViewModel.factory(
                 levelRepository = appContainer.levelRepository,
                 progressRepository = appContainer.progressRepository,
-                diagnosticsEnabled = appContainer.diagnosticsEnabled
+                diagnosticsEnabled = appContainer.diagnosticsEnabled,
+                sessionRepository = appContainer.sessionRepository
             )
         )
         CharacterSelectorScreen(
             viewModel = viewModel,
             onNavigateToGallery = { characterId -> navController.navigate("gallery/$characterId") },
+            onNavigateToPuzzle = { levelId, rank ->
+                navController.navigate("puzzle/$levelId/${rank.name}")
+            },
             onNavigateToDiagnostics = {
                 if (appContainer.logFileStore != null) {
                     navController.navigate(ROUTE_DIAGNOSTIC)

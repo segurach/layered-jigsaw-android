@@ -6,6 +6,7 @@ import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.calculateCentroid
 import androidx.compose.foundation.gestures.calculatePan
 import androidx.compose.foundation.gestures.calculateZoom
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
@@ -44,6 +45,8 @@ private val PieceOuterBorderLight = Color(0xECF9F7F2)
 private val PieceInnerBorderDark = Color(0xE624211D)
 private val PiecePaperBacking = Color(0x2CF9F7F2)
 private val PieceShadowColor = Color(0x55171512)
+private val BoardTableShadow = Color(0x36171512)
+private val BoardInnerFrame = Color(0x528A7F6E)
 private val FocusVeilLight = Color(0x58F9F7F2)
 private val FocusVeilDark = Color(0x62171512)
 private val ActiveSlotFill = Color(0x20C89B3C)
@@ -52,6 +55,9 @@ private const val GHOST_ALPHA = 0.30f
 private const val SINGLE_DRAG_SCALE = 1.05f
 private const val SHADOW_OFFSET_X = 9f
 private const val SHADOW_OFFSET_Y = 11f
+private const val BOARD_SHADOW_OFFSET_X = 10f
+private const val BOARD_SHADOW_OFFSET_Y = 14f
+private const val BOARD_MAT_MARGIN = 10f
 private const val PIECE_OUTER_BORDER_STROKE = 4.2f
 private const val PIECE_INNER_BORDER_STROKE = 1.8f
 private const val SLOT_DASH_ON = 10f
@@ -68,6 +74,7 @@ fun PuzzleBoardCanvas(
     onStartDragCluster: (String) -> Unit,
     onMoveDraggedCluster: (BoardPoint) -> Unit,
     onEndDragCluster: () -> Unit,
+    onDoubleTapBoard: (BoardPoint) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val latestState by rememberUpdatedState(state)
@@ -95,6 +102,13 @@ fun PuzzleBoardCanvas(
         modifier = modifier
             .fillMaxSize()
             .onSizeChanged(onViewportChanged)
+            .pointerInput(camera) {
+                detectTapGestures(
+                    onDoubleTap = { screenPoint ->
+                        onDoubleTapBoard(camera.screenToBoard(screenPoint))
+                    }
+                )
+            }
             .puzzleBoardGestures(
                 camera = camera,
                 stateProvider = { latestState },
@@ -126,6 +140,7 @@ fun PuzzleBoardCanvas(
             drawActiveLayerSlots(activeLayer)
             val bounceOffsets = computeBounceOffsets(state.rejectionBounces, frameClockMillis)
             drawActiveLayer(state, puzzle, layerBitmaps[puzzle.activeLayer], bounceOffsets)
+            activeLayer?.let { drawRejectionHalos(state.rejectionBounces, it, bounceOffsets, frameClockMillis) }
             drawSnapBursts(state.snapBursts, frameClockMillis)
         }
     }
@@ -231,11 +246,28 @@ private fun DrawScope.drawBoardFrame(
     matColor: Color,
     gridColor: Color
 ) {
-    drawRect(color = matColor, size = Size(boardWidth, boardHeight))
+    // Subtle tabletop shadow under the watercolor sheet for tactile depth
+    drawRect(
+        color = BoardTableShadow,
+        topLeft = Offset(BOARD_SHADOW_OFFSET_X - BOARD_MAT_MARGIN, BOARD_SHADOW_OFFSET_Y - BOARD_MAT_MARGIN),
+        size = Size(boardWidth + BOARD_MAT_MARGIN * 2f, boardHeight + BOARD_MAT_MARGIN * 2f)
+    )
+    // Passe-partout paper border framing the active board
+    drawRect(
+        color = matColor,
+        topLeft = Offset(-BOARD_MAT_MARGIN, -BOARD_MAT_MARGIN),
+        size = Size(boardWidth + BOARD_MAT_MARGIN * 2f, boardHeight + BOARD_MAT_MARGIN * 2f)
+    )
+    drawRect(
+        color = BoardInnerFrame,
+        topLeft = Offset(-BOARD_MAT_MARGIN, -BOARD_MAT_MARGIN),
+        size = Size(boardWidth + BOARD_MAT_MARGIN * 2f, boardHeight + BOARD_MAT_MARGIN * 2f),
+        style = Stroke(width = 2f)
+    )
     drawRect(
         color = gridColor,
         size = Size(boardWidth, boardHeight),
-        style = Stroke(width = 3f)
+        style = Stroke(width = 2.5f)
     )
     if (activeLayer == null || activeLayer.layer != LayerId.BACK) return
     for (i in 1 until activeLayer.gridSize) {

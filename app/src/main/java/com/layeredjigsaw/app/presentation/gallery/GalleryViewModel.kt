@@ -91,6 +91,8 @@ class GalleryViewModel(
                     isLoading = false,
                     characterName = character.name,
                     characterSubtitle = character.subtitle,
+                    earnedStars = tiles.sumOf { it.earnedStars },
+                    totalStars = tiles.size * STARS_PER_LEVEL,
                     levels = tiles,
                     selectedLevel = tiles.firstOrNull { it.id == currentSelectedId && it.isUnlocked },
                     pendingRewards = pendingRewards
@@ -129,6 +131,8 @@ class GalleryViewModel(
     }
 
     companion object {
+        private const val STARS_PER_LEVEL = 3
+
         fun factory(
             characterId: String,
             levelRepository: LevelRepository,

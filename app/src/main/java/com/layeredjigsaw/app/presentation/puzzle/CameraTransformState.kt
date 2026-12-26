@@ -20,6 +20,7 @@ class CameraTransformState(
     private var lastViewportHeight: Float = 0f
     private var lastBoardWidth: Float = 0f
     private var lastBoardHeight: Float = 0f
+    private var lastPaddingRatio: Float = DEFAULT_FIT_PADDING_RATIO
 
     var scale by mutableFloatStateOf(initialScale.coerceIn(DEFAULT_MIN_SCALE, DEFAULT_MAX_SCALE))
         private set
@@ -72,6 +73,7 @@ class CameraTransformState(
         lastViewportHeight = viewportHeight
         lastBoardWidth = boardWidth
         lastBoardHeight = boardHeight
+        lastPaddingRatio = paddingRatio
 
         val safeHeight = (viewportHeight - topInsetPx - bottomInsetPx)
             .coerceAtLeast(viewportHeight * MIN_SAFE_HEIGHT_RATIO)
@@ -104,6 +106,38 @@ class CameraTransformState(
             y = viewportHeight / 2f - boardPoint.y * clampedScale
         )
         offset = clampOffset(rawOffset, clampedScale)
+    }
+
+    fun toggleDoubleTapZoom(
+        viewportWidth: Float,
+        viewportHeight: Float,
+        boardPoint: BoardPoint,
+        gridSize: Int = DEFAULT_GRID_SIZE,
+        topInsetPx: Float = 0f,
+        bottomInsetPx: Float = 0f
+    ) {
+        val isZoomedIn = scale > baseFitScale * DOUBLE_TAP_ZOOM_THRESHOLD
+        if (isZoomedIn) {
+            fitBoard(
+                viewportWidth = viewportWidth,
+                viewportHeight = viewportHeight,
+                boardWidth = lastBoardWidth,
+                boardHeight = lastBoardHeight,
+                gridSize = gridSize,
+                paddingRatio = lastPaddingRatio,
+                topInsetPx = topInsetPx,
+                bottomInsetPx = bottomInsetPx
+            )
+        } else {
+            val target = baseFitScale * autoZoomMultiplierForGrid(gridSize)
+            focusOnBoardPoint(
+                viewportWidth = viewportWidth,
+                viewportHeight = viewportHeight,
+                boardPoint = boardPoint,
+                gridSize = gridSize,
+                targetScale = target
+            )
+        }
     }
 
     private fun clampOffset(candidate: Offset, targetScale: Float): Offset {
@@ -152,5 +186,6 @@ class CameraTransformState(
         private const val MIN_VISIBLE_BOARD_FRACTION = 0.25f
         private const val MAX_ANCHOR_RATIO = 0.35f
         private const val MIN_SAFE_HEIGHT_RATIO = 0.35f
+        private const val DOUBLE_TAP_ZOOM_THRESHOLD = 1.15f
     }
 }
