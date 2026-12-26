@@ -1,7 +1,7 @@
 # État du Projet — Layered Jigsaw (Android Natif)
 
-**Dernière mise à jour :** 2026-12-22
-**Phase en cours :** Affinage Gameplay & Création du 1er Univers (*Voyage au Japon* — 6 tableaux Aquarelle & Gouache) *(Phase 5 mise en pause)*
+**Dernière mise à jour :** 2026-12-26
+**Phase en cours :** Polish Gameplay & Finalisation du 1er Univers (*Voyage au Japon* — 6 tableaux Aquarelle & Gouache, voir [suivi-carnet-japon.md](file:///d:/Work/Android/layered-jigsaw-android/doc/suivi-carnet-japon.md)) *(Phase 5 mise en pause)*
 
 ---
 
