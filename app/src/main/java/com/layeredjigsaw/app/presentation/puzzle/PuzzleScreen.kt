@@ -7,7 +7,9 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -28,6 +30,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -42,8 +45,23 @@ import com.layeredjigsaw.app.data.bitmap.AssetPuzzleLayerLoader
 import com.layeredjigsaw.app.domain.model.GeneratedPuzzle
 import com.layeredjigsaw.app.domain.model.LayerId
 
-private const val DECK_SPAWN_X_RATIO = 0.42f
-private const val DECK_SPAWN_Y_RATIO = 0.55f
+private const val DECK_SPAWN_X_RATIO = 0.50f
+private val BOARD_TOP_INSET = 76.dp
+private val BOARD_BOTTOM_INSET = 148.dp
+private val DECK_SPAWN_BOTTOM_OFFSET = 180.dp
+
+private data class BoardViewportInsets(val topPx: Float, val bottomPx: Float)
+
+@Composable
+private fun rememberBoardViewportInsets(): BoardViewportInsets {
+    val density = LocalDensity.current
+    return remember(density) {
+        BoardViewportInsets(
+            topPx = with(density) { BOARD_TOP_INSET.toPx() },
+            bottomPx = with(density) { BOARD_BOTTOM_INSET.toPx() }
+        )
+    }
+}
 
 @Composable
 fun PuzzleScreen(
@@ -56,6 +74,7 @@ fun PuzzleScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     val camera = remember { CameraTransformState() }
+    val insets = rememberBoardViewportInsets()
     var layerBitmaps by remember { mutableStateOf<Map<LayerId, ImageBitmap>>(emptyMap()) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     var cameraFitted by remember { mutableStateOf(false) }
@@ -73,37 +92,35 @@ fun PuzzleScreen(
     }
 
     LaunchedEffect(viewportSize, state.boardWidth, state.boardHeight, state.isLoading, state.rank) {
-        val readyToFit = !state.isLoading && !cameraFitted
-        val hasViewport = viewportSize.width > 0 && viewportSize.height > 0
-        if (readyToFit && hasViewport) {
+        val ready = !state.isLoading && !cameraFitted
+        val hasSize = viewportSize.width > 0 && viewportSize.height > 0
+        if (ready && hasSize) {
             camera.fitBoard(
                 viewportWidth = viewportSize.width.toFloat(),
                 viewportHeight = viewportSize.height.toFloat(),
                 boardWidth = state.boardWidth,
                 boardHeight = state.boardHeight,
-                gridSize = state.rank.gridSize
+                gridSize = state.rank.gridSize,
+                topInsetPx = insets.topPx,
+                bottomInsetPx = insets.bottomPx
             )
             cameraFitted = true
         }
     }
 
-    PuzzleAudioLifecycleEffect(
-        audioEngine = audioEngine,
-        activeLayerIndex = state.puzzle?.activeLayer?.index ?: 0
-    )
-
+    PuzzleAudioLifecycleEffect(audioEngine, state.puzzle?.activeLayer?.index ?: 0)
     PuzzleEventEffect(
         viewModel = viewModel,
         audioEngine = audioEngine,
         camera = camera,
         stateProvider = { state },
         viewportProvider = { viewportSize },
+        insets = insets,
         onNavigateBack = onNavigateBack,
         onNavigateToMuseum = onNavigateToMuseum
     )
 
     val backgroundColor = rememberPuzzleBackgroundColor(level?.themeColorHex)
-
     Box(
         modifier = modifier
             .fillMaxSize()
@@ -170,6 +187,7 @@ private fun PuzzleEventEffect(
     camera: CameraTransformState,
     stateProvider: () -> PuzzleState,
     viewportProvider: () -> IntSize,
+    insets: BoardViewportInsets,
     onNavigateBack: () -> Unit,
     onNavigateToMuseum: (String) -> Unit
 ) {
@@ -205,7 +223,9 @@ private fun PuzzleEventEffect(
                             viewportHeight = viewport.height.toFloat(),
                             boardWidth = current.boardWidth,
                             boardHeight = current.boardHeight,
-                            gridSize = current.rank.gridSize
+                            gridSize = current.rank.gridSize,
+                            topInsetPx = insets.topPx,
+                            bottomInsetPx = insets.bottomPx
                         )
                     }
                 }
@@ -259,25 +279,13 @@ private fun PuzzleActiveStage(
 
         PuzzleHudOverlays(
             state = state,
-            activeLayerIndex = puzzle.activeLayer.index,
+            puzzle = puzzle,
+            layerBitmaps = layerBitmaps,
+            camera = camera,
+            viewportSize = viewportSize,
             audioEngine = audioEngine,
             onIntent = onIntent,
             modifier = Modifier.fillMaxSize()
-        )
-
-        DeckRail(
-            puzzle = puzzle,
-            layerBitmaps = layerBitmaps,
-            highlightActiveDeck = state.aimHighlightDeck,
-            onDrawPiece = { layerId ->
-                audioEngine.playSfx(SoundEffect.GRAB)
-                val screenPoint = Offset(
-                    x = viewportSize.width * DECK_SPAWN_X_RATIO,
-                    y = viewportSize.height * DECK_SPAWN_Y_RATIO
-                )
-                onIntent(PuzzleIntent.DrawFromDeck(layerId, camera.screenToBoard(screenPoint)))
-            },
-            modifier = Modifier.align(Alignment.CenterEnd)
         )
     }
 }
@@ -285,7 +293,10 @@ private fun PuzzleActiveStage(
 @Composable
 private fun PuzzleHudOverlays(
     state: PuzzleState,
-    activeLayerIndex: Int,
+    puzzle: GeneratedPuzzle,
+    layerBitmaps: Map<LayerId, ImageBitmap>,
+    camera: CameraTransformState,
+    viewportSize: IntSize,
     audioEngine: AdaptiveAudioEngine,
     onIntent: (PuzzleIntent) -> Unit,
     modifier: Modifier = Modifier
@@ -302,7 +313,7 @@ private fun PuzzleHudOverlays(
         ) {
             PuzzleTopHud(
                 levelTitle = state.level?.title.orEmpty(),
-                activeLayerIndex = activeLayerIndex,
+                activeLayerIndex = puzzle.activeLayer.index,
                 hudLocked = state.hudLocked,
                 onBack = { onIntent(PuzzleIntent.NavigateBack) },
                 onToggleLock = { onIntent(PuzzleIntent.ToggleHudLock) },
@@ -331,14 +342,45 @@ private fun PuzzleHudOverlays(
             modifier = Modifier
                 .align(Alignment.TopCenter)
                 .statusBarsPadding()
-                .padding(top = 76.dp)
+                .padding(top = BOARD_TOP_INSET)
         )
 
+        PuzzleBottomDock(
+            state = state,
+            puzzle = puzzle,
+            layerBitmaps = layerBitmaps,
+            camera = camera,
+            viewportSize = viewportSize,
+            audioEngine = audioEngine,
+            hudShown = hudShown,
+            onIntent = onIntent,
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
+    }
+}
+
+@Composable
+private fun PuzzleBottomDock(
+    state: PuzzleState,
+    puzzle: GeneratedPuzzle,
+    layerBitmaps: Map<LayerId, ImageBitmap>,
+    camera: CameraTransformState,
+    viewportSize: IntSize,
+    audioEngine: AdaptiveAudioEngine,
+    hudShown: Boolean,
+    onIntent: (PuzzleIntent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val spawnBottomOffsetPx = with(LocalDensity.current) { DECK_SPAWN_BOTTOM_OFFSET.toPx() }
+    Column(
+        modifier = modifier,
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
         AnimatedVisibility(
             visible = hudShown,
             enter = fadeIn() + slideInVertically { it },
-            exit = fadeOut() + slideOutVertically { it },
-            modifier = Modifier.align(Alignment.BottomCenter)
+            exit = fadeOut() + slideOutVertically { it }
         ) {
             PuzzleAssistBar(
                 state = state,
@@ -356,6 +398,20 @@ private fun PuzzleHudOverlays(
                 }
             )
         }
+
+        DeckRail(
+            puzzle = puzzle,
+            layerBitmaps = layerBitmaps,
+            highlightActiveDeck = state.aimHighlightDeck,
+            onDrawPiece = { layerId ->
+                audioEngine.playSfx(SoundEffect.GRAB)
+                val screenPoint = Offset(
+                    x = viewportSize.width * DECK_SPAWN_X_RATIO,
+                    y = (viewportSize.height - spawnBottomOffsetPx).coerceAtLeast(0f)
+                )
+                onIntent(PuzzleIntent.DrawFromDeck(layerId, camera.screenToBoard(screenPoint)))
+            }
+        )
     }
 }
 

@@ -44,6 +44,7 @@
     <string name="puzzle_layer_middle">Midground</string>
     <string name="puzzle_layer_front">Foreground</string>
     <string name="puzzle_layer_indicator">Layer %1$d / 3</string>
+    <string name="puzzle_deck_layer_short">L%1$d</string>
     <string name="puzzle_layer_completed">Layer complete</string>
     <string name="puzzle_layer_revealed_middle">Layer 2 revealed · Midground</string>
     <string name="puzzle_layer_revealed_front">Layer 3 revealed · Foreground</string>

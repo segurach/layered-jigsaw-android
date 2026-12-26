@@ -12,9 +12,9 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -27,6 +27,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -49,10 +50,10 @@ fun DeckRail(
     onDrawPiece: (LayerId) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    Column(
-        modifier = modifier.padding(end = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp),
-        horizontalAlignment = Alignment.CenterHorizontally
+    Row(
+        modifier = modifier.padding(horizontal = 12.dp, vertical = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
         LayerId.entries.forEach { layerId ->
             val layerState = puzzle.layers[layerId] ?: return@forEach
@@ -87,18 +88,17 @@ private fun DeckCard(
 
     Surface(
         modifier = Modifier
-            .width(68.dp)
             .clip(MaterialTheme.shapes.medium)
             .clickable(enabled = isActive && remainingCount > 0, onClick = onClick),
         shape = MaterialTheme.shapes.medium,
         color = style.containerColor,
         border = BorderStroke(width = style.borderWidth, color = style.borderColor),
-        shadowElevation = if (isActive) 4.dp else 0.dp
+        shadowElevation = if (isActive) 4.dp else 1.dp
     ) {
-        Column(
-            modifier = Modifier.padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(4.dp)
+        Row(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
         ) {
             DeckCardPreview(
                 isCompleted = layerState.isCompleted,
@@ -108,11 +108,21 @@ private fun DeckCard(
                 nextPiece = nextPiece,
                 gridSize = layerState.gridSize
             )
-            Text(
-                text = countLabel,
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface
-            )
+            Column(
+                horizontalAlignment = Alignment.Start,
+                verticalArrangement = Arrangement.spacedBy(2.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.puzzle_deck_layer_short, layerState.layer.index + 1),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                Text(
+                    text = countLabel,
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurface
+                )
+            }
         }
     }
 }
@@ -170,7 +180,7 @@ private fun DeckCardPreview(
 ) {
     Box(
         modifier = Modifier
-            .size(48.dp)
+            .size(40.dp)
             .clip(MaterialTheme.shapes.extraSmall)
             .background(if (isActive && isTransparentLayer) TransparentPreviewBacking else Color.Transparent),
         contentAlignment = Alignment.Center
@@ -180,19 +190,19 @@ private fun DeckCardPreview(
                 painter = painterResource(id = R.drawable.ic_star_filled),
                 contentDescription = null,
                 tint = Color.Unspecified,
-                modifier = Modifier.size(28.dp)
+                modifier = Modifier.size(24.dp)
             )
             isActive && bitmap != null && nextPiece != null -> PiecePreviewCanvas(
                 bitmap = bitmap,
                 piece = nextPiece,
                 gridSize = gridSize,
-                modifier = Modifier.size(46.dp)
+                modifier = Modifier.size(38.dp)
             )
             else -> Icon(
                 painter = painterResource(id = R.drawable.ic_hud_lock),
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(22.dp)
+                modifier = Modifier.size(20.dp)
             )
         }
     }

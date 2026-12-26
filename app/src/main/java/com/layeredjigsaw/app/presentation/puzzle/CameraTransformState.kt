@@ -60,7 +60,9 @@ class CameraTransformState(
         boardWidth: Float,
         boardHeight: Float,
         gridSize: Int = DEFAULT_GRID_SIZE,
-        paddingRatio: Float = DEFAULT_FIT_PADDING_RATIO
+        paddingRatio: Float = DEFAULT_FIT_PADDING_RATIO,
+        topInsetPx: Float = 0f,
+        bottomInsetPx: Float = 0f
     ) {
         val hasValidViewport = viewportWidth > 0f && viewportHeight > 0f
         val hasValidBoard = boardWidth > 0f && boardHeight > 0f
@@ -71,8 +73,10 @@ class CameraTransformState(
         lastBoardWidth = boardWidth
         lastBoardHeight = boardHeight
 
+        val safeHeight = (viewportHeight - topInsetPx - bottomInsetPx)
+            .coerceAtLeast(viewportHeight * MIN_SAFE_HEIGHT_RATIO)
         val usableW = viewportWidth * (1f - paddingRatio)
-        val usableH = viewportHeight * (1f - paddingRatio)
+        val usableH = safeHeight * (1f - paddingRatio)
         val fitScale = minOf(usableW / boardWidth, usableH / boardHeight).coerceAtLeast(ABSOLUTE_MIN_SCALE)
 
         baseFitScale = fitScale
@@ -82,7 +86,7 @@ class CameraTransformState(
         scale = fitScale
         offset = Offset(
             x = (viewportWidth - boardWidth * fitScale) / 2f,
-            y = (viewportHeight - boardHeight * fitScale) / 2f
+            y = topInsetPx + (safeHeight - boardHeight * fitScale) / 2f
         )
     }
 
@@ -147,5 +151,6 @@ class CameraTransformState(
         private const val DEFAULT_FIT_PADDING_RATIO = 0.16f
         private const val MIN_VISIBLE_BOARD_FRACTION = 0.25f
         private const val MAX_ANCHOR_RATIO = 0.35f
+        private const val MIN_SAFE_HEIGHT_RATIO = 0.35f
     }
 }

@@ -44,6 +44,7 @@
     <string name="puzzle_layer_middle">Plan intermédiaire</string>
     <string name="puzzle_layer_front">Premier plan</string>
     <string name="puzzle_layer_indicator">Couche %1$d / 3</string>
+    <string name="puzzle_deck_layer_short">C%1$d</string>
     <string name="puzzle_layer_completed">Couche complétée</string>
     <string name="puzzle_layer_revealed_middle">Couche 2 révélée · Plan intermédiaire</string>
     <string name="puzzle_layer_revealed_front">Couche 3 révélée · Premier plan</string>

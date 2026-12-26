@@ -120,7 +120,7 @@ fun PuzzleAssistBar(
 ) {
     val extendedColors = LayeredJigsawTheme.extendedColors
     Surface(
-        modifier = modifier.padding(bottom = 16.dp),
+        modifier = modifier,
         shape = MaterialTheme.shapes.extraLarge,
         color = extendedColors.paperCard.copy(alpha = 0.95f),
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),

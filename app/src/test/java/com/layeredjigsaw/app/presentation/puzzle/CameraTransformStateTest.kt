@@ -84,4 +84,23 @@ class CameraTransformStateTest {
         assertThat(camera.offset.x).isLessThan(1_000f)
         assertThat(camera.offset.y).isGreaterThan(-1_000f)
     }
+
+    @Test
+    fun `fitBoard centers board inside safe area respecting top and bottom insets`() {
+        val camera = CameraTransformState()
+        camera.fitBoard(
+            viewportWidth = 1000f,
+            viewportHeight = 2000f,
+            boardWidth = 500f,
+            boardHeight = 500f,
+            paddingRatio = 0f,
+            topInsetPx = 100f,
+            bottomInsetPx = 300f
+        )
+
+        // Safe zone is y = 100..1700 (height 1600, center y = 900)
+        assertThat(camera.scale).isEqualTo(2f)
+        assertThat(camera.offset.y).isEqualTo(400f)
+        assertThat(camera.screenToBoard(Offset(500f, 900f))).isEqualTo(BoardPoint(250f, 250f))
+    }
 }
