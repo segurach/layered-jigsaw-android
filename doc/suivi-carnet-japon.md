@@ -11,11 +11,11 @@
 | # | Lieu | Master (`tools/museum-source/`) | `no_front` | `back_only` | WebP extraits (`assets/puzzles/japan/`) | Vidéo Flow (`9:16`, `8 s`) | Catalogue & App |
 | :-: | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | 1 | **Tokyo** (*Asakusa & Skytree*) | ✅ `japan_01_tokyo_master.jpg` | ✅ | ✅ | ✅ (`374,5 Ko`, `MAE 2,44`) | ✅ `japan_01_tokyo.mp4` (`1,21 Mo`) | ✅ Commit `d07a79c` & installé Pixel |
-| 2 | **Nikko** (*Le Pont Sacré*) | ✅ `japan_02_nikko_master.jpg` | ✅ Validé | ⏳ Bloqué 429 | ⬜ | ⏳ En cours (Christophe) | ⬜ |
-| 3 | **Kyoto** (*Musée de la Geisha*) | ✅ `japan_03_kyoto_master.jpg` | ⏳ Bloqué 429 | ⬜ | ⬜ | ⏳ En cours (Christophe) | ⬜ |
-| 4 | **Nara** (*Matin doré avec les daims*) | ✅ `japan_04_nara_master.jpg` | ✅ Validé | ⬜ | ⬜ | ⏳ En cours (Christophe) | ⬜ |
-| 5 | **Osaka** (*Soirée Street Food*) | ✅ `japan_05_osaka_master.jpg` | ⬜ | ⬜ | ⬜ | ⏳ En cours (Christophe) | ⬜ |
-| 6 | **Kamakura** (*Le Petit Train de la Mer*) | ✅ `japan_06_kamakura_master.jpg` | ⏳ Bloqué 429 | ⬜ | ⬜ | ⏳ En cours (Christophe) | ⬜ |
+| 2 | **Nikko** (*Le Pont Sacré*) | ✅ `japan_02_nikko_master.jpg` | ✅ Validé | ⏳ Bloqué 429 | ⬜ | ✅ `japan_02_nikko.mp4` (`1,50 Mo`) | ⬜ |
+| 3 | **Kyoto** (*Musée de la Geisha*) | ✅ `japan_03_kyoto_master.jpg` | ⏳ Bloqué 429 | ⬜ | ⬜ | ✅ `japan_03_kyoto.mp4` (`1,19 Mo`) | ⬜ |
+| 4 | **Nara** (*Matin doré avec les daims*) | ✅ `japan_04_nara_master.jpg` | ✅ Validé | ⬜ | ⬜ | ✅ `japan_04_nara.mp4` (`1,78 Mo`) | ⬜ |
+| 5 | **Osaka** (*Soirée Street Food*) | ✅ `japan_05_osaka_master.jpg` | ⬜ | ⬜ | ⬜ | ✅ `japan_05_osaka.mp4` (`1,37 Mo`) | ⬜ |
+| 6 | **Kamakura** (*Le Petit Train de la Mer*) | ✅ `japan_06_kamakura_master.jpg` | ⏳ Bloqué 429 | ⬜ | ⬜ | ✅ `japan_06_kamakura.mp4` (`1,58 Mo`) | ⬜ |
 
 > [!NOTE]
 > **Quota Nano Banana (`HTTP 429 RESOURCE_EXHAUSTED`) :** atteint le `2026-12-26` à `18 h 45 CET` (`17:45Z`). Reset annoncé dans **~4 h 29** (soit vers **23 h 15 CET** le `2026-12-26`).  
@@ -68,14 +68,8 @@
       -TargetWidth 768 -Threshold 13.0 -Feather 10.0 -MinRegionPx 220
     ```
   * **Contrôle obligatoire :** inspecter visuellement **chaque** `*_middle.webp`, `*_front.webp` et `*_preview_composite.png` avant de passer au suivant (vérifier absence de trous par coïncidence de couleur et absence de fantômes).
-* [ ] **Étape 7 — Compression & intégration des vidéos Flow**
-  * **Commande ffmpeg validée sur Tokyo :**
-    ```powershell
-    ffmpeg -i "tools\museum-source\<video_brute>.mp4" `
-      -c:v libx264 -crf 25 -preset slow -pix_fmt yuv420p `
-      -c:a aac -b:a 96k -movflags +faststart `
-      "app\src\main\assets\videos\japan_0X_<nom>.mp4"
-    ```
+* [x] **Étape 7 — Compression & intégration des vidéos Flow**
+  * Les 5 vidéos (`japan_02_nikko.mp4` → `japan_06_kamakura.mp4`, toutes `720×1280` 24 fps, `8,04 s`, H.264/AAC) sont compressées via `ffmpeg` (`crf 25`, `preset slow`, AAC `96k`, `+faststart`) dans `app/src/main/assets/videos/` (`8,44 Mo` au total pour les 6 vidéos du carnet !). Reste à les référencer dans `levels_catalog.json` en même temps que les WebP à l'étape 8.
 * [ ] **Étape 8 — Catalogue, tests, commit & installation Pixel**
   * Brancher `japan_2_nikko`, `japan_3_kyoto`, `japan_4_nara`, `japan_5_osaka` (`isSecret: true`), `japan_6_kamakura` (`isSecret: true`) dans [levels_catalog.json](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/assets/levels_catalog.json).
   * Lancer `.\gradlew.bat ktlintCheck detekt lintDebug assembleDebug testDebugUnitTest`.
