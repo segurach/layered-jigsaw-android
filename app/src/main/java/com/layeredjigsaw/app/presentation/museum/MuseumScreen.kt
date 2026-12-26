@@ -288,7 +288,9 @@ private fun MuseumArtworkFrame(
                 ) {
                     MuseumNarrativeCard(
                         title = state.levelTitle,
-                        narrative = state.narrativeText
+                        defaultNarrative = state.narrativeText,
+                        defaultRank = state.achievedRank,
+                        unlockedNarratives = state.unlockedNarratives
                     )
                 }
             }
@@ -359,8 +361,16 @@ private fun MuseumActionButtons(hasNextLevel: Boolean, onBackToGallery: () -> Un
 }
 
 @Composable
-private fun MuseumNarrativeCard(title: String, narrative: String) {
+private fun MuseumNarrativeCard(
+    title: String,
+    defaultNarrative: String,
+    defaultRank: DifficultyRank,
+    unlockedNarratives: Map<DifficultyRank, String>
+) {
     val extendedColors = LayeredJigsawTheme.extendedColors
+    var selectedRank by remember(defaultRank, unlockedNarratives) { mutableStateOf(defaultRank) }
+    val activeText = unlockedNarratives[selectedRank] ?: defaultNarrative
+
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.medium,
@@ -377,13 +387,61 @@ private fun MuseumNarrativeCard(title: String, narrative: String) {
                 color = MaterialTheme.colorScheme.onSurface,
                 textAlign = TextAlign.Center
             )
-            if (narrative.isNotBlank()) {
+            if (activeText.isNotBlank()) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
-                    text = narrative,
+                    text = activeText,
                     style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
+                )
+            }
+            if (unlockedNarratives.size > 1) {
+                Spacer(modifier = Modifier.height(8.dp))
+                NarrativeTierTabs(
+                    unlockedRanks = unlockedNarratives.keys.toList(),
+                    selectedRank = selectedRank,
+                    onSelectRank = { selectedRank = it }
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun NarrativeTierTabs(
+    unlockedRanks: List<DifficultyRank>,
+    selectedRank: DifficultyRank,
+    onSelectRank: (DifficultyRank) -> Unit
+) {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        unlockedRanks.forEach { rank ->
+            val selected = rank == selectedRank
+            val numeral = when (rank) {
+                DifficultyRank.BRONZE -> "I"
+                DifficultyRank.SILVER -> "II"
+                DifficultyRank.GOLD -> "III"
+            }
+            Surface(
+                modifier = Modifier
+                    .clip(MaterialTheme.shapes.extraLarge)
+                    .clickable { onSelectRank(rank) },
+                shape = MaterialTheme.shapes.extraLarge,
+                color = if (selected) extendedColors.rankGoldContainer else extendedColors.paperIvory,
+                border = BorderStroke(
+                    width = 1.dp,
+                    color = if (selected) extendedColors.rankGold else MaterialTheme.colorScheme.outlineVariant
+                )
+            ) {
+                Text(
+                    text = numeral,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 3.dp)
                 )
             }
         }

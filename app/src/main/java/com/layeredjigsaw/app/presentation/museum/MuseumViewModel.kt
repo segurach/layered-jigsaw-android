@@ -71,7 +71,10 @@ class MuseumViewModel(
                     candidate.orderIndex > level.orderIndex && unlockedById[candidate.id] == true
                 }
 
-            val effectiveRank = completedRank ?: rankForStars(progressMap[level.id]?.bestStars ?: 1)
+            val bestStars = progressMap[level.id]?.bestStars ?: 1
+            val effectiveRank = completedRank ?: rankForStars(bestStars)
+            val maxUnlockedStars = maxOf(bestStars, effectiveRank.stars)
+            val unlockedNarratives = buildUnlockedNarratives(level, maxUnlockedStars)
             val milestone = computeMilestoneProgress(
                 levels = character.levels,
                 progressMap = progressMap,
@@ -83,7 +86,8 @@ class MuseumViewModel(
                 isLoading = false,
                 levelId = level.id,
                 levelTitle = level.title,
-                narrativeText = level.narrativeText,
+                narrativeText = level.narrativeForRank(effectiveRank),
+                unlockedNarratives = unlockedNarratives,
                 videoAssetPath = level.museumVideoAsset,
                 fallbackImageAsset = level.backLayerAsset,
                 themeColorHex = level.themeColorHex,
@@ -92,6 +96,20 @@ class MuseumViewModel(
                 nextLevelId = nextLevel?.id
             )
         }
+    }
+
+    private fun buildUnlockedNarratives(
+        level: com.layeredjigsaw.app.domain.model.LevelDefinition,
+        maxUnlockedStars: Int
+    ): Map<DifficultyRank, String> = linkedMapOf<DifficultyRank, String>().apply {
+        DifficultyRank.entries
+            .filter { it.stars <= maxUnlockedStars }
+            .forEach { rank ->
+                val text = level.narrativeForRank(rank)
+                if (text.isNotBlank() && text !in values) {
+                    put(rank, text)
+                }
+            }
     }
 
     private fun rankForStars(stars: Int): DifficultyRank = when {

@@ -13,6 +13,7 @@ data class MuseumState(
     val levelId: String = "",
     val levelTitle: String = "",
     val narrativeText: String = "",
+    val unlockedNarratives: Map<DifficultyRank, String> = emptyMap(),
     val videoAssetPath: String? = null,
     val fallbackImageAsset: String = "",
     val themeColorHex: String = "#F9F7F2",

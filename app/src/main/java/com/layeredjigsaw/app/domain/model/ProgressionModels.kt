@@ -15,6 +15,8 @@ data class LevelDefinition(
     val orderIndex: Int,
     val title: String,
     val narrativeText: String,
+    val narrativeSilver: String = "",
+    val narrativeGold: String = "",
     val themeColorHex: String,
     val uiColorHex: String,
     val backLayerAsset: String,
@@ -25,7 +27,13 @@ data class LevelDefinition(
     val musicMiddleAsset: String?,
     val musicFrontAsset: String?,
     val isSecret: Boolean
-)
+) {
+    fun narrativeForRank(rank: DifficultyRank): String = when (rank) {
+        DifficultyRank.BRONZE -> narrativeText
+        DifficultyRank.SILVER -> narrativeSilver.ifBlank { narrativeText }
+        DifficultyRank.GOLD -> narrativeGold.ifBlank { narrativeSilver.ifBlank { narrativeText } }
+    }
+}
 
 data class LevelProgress(
     val levelId: String,

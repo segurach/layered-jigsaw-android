@@ -87,6 +87,12 @@ class MuseumViewModelTest {
 
             val state = viewModel.state.value
             assertThat(state.achievedRank).isEqualTo(DifficultyRank.GOLD)
+            assertThat(state.narrativeText).isEqualTo("Or 1")
+            assertThat(state.unlockedNarratives.keys).containsExactly(
+                DifficultyRank.BRONZE,
+                DifficultyRank.SILVER,
+                DifficultyRank.GOLD
+            )
             assertThat(state.milestoneProgress).isEqualTo(
                 MuseumMilestoneProgress(
                     targetRank = DifficultyRank.GOLD,
@@ -110,7 +116,9 @@ class MuseumViewModelTest {
                         characterId = "japan",
                         orderIndex = idx,
                         title = "Japan $idx",
-                        narrativeText = "",
+                        narrativeText = "Bronze $idx",
+                        narrativeSilver = "Argent $idx",
+                        narrativeGold = "Or $idx",
                         themeColorHex = "#F9F7F2",
                         uiColorHex = "#3F3F3F",
                         backLayerAsset = "",
