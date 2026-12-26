@@ -2,7 +2,6 @@ package com.layeredjigsaw.app.presentation.navigation
 
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -184,9 +183,7 @@ private fun NavGraphBuilder.museumRoute(appContainer: AppContainer, navControlle
             }
         )
     ) { backStackEntry ->
-        LaunchedEffect(appContainer.audioEngine) {
-            appContainer.audioEngine.stopMusic()
-        }
+        MuseumMusicLifecycleEffect(appContainer)
         val levelId = backStackEntry.arguments?.getString(ARG_LEVEL_ID).orEmpty()
         val rankArg = backStackEntry.arguments?.getString(ARG_RANK).orEmpty()
         val completedRank = DifficultyRank.entries.firstOrNull { it.name == rankArg }
@@ -229,6 +226,26 @@ private fun MenuMusicLifecycleEffect(appContainer: AppContainer) {
     val audioEngine = appContainer.audioEngine
     DisposableEffect(lifecycleOwner, audioEngine) {
         audioEngine.playMenuMusic()
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> audioEngine.pauseMusic()
+                Lifecycle.Event.ON_RESUME -> audioEngine.resumeMusic()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
+        }
+    }
+}
+
+@Composable
+private fun MuseumMusicLifecycleEffect(appContainer: AppContainer) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val audioEngine = appContainer.audioEngine
+    DisposableEffect(lifecycleOwner, audioEngine) {
+        audioEngine.playMuseumUnderscore()
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_PAUSE -> audioEngine.pauseMusic()

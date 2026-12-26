@@ -61,6 +61,7 @@ class AdaptiveAudioEngine(
     private var isPausedByLifecycle = false
     private var muted = false
     private var lastActiveLayerIndex = 0
+    private var isMuseumDucking = false
 
     fun isMuted(): Boolean = muted
 
@@ -68,7 +69,7 @@ class AdaptiveAudioEngine(
     fun setMuted(isMuted: Boolean) {
         if (muted == isMuted) return
         muted = isMuted
-        val target = if (muted) 0f else targetVolumeFor(activeTrack, lastActiveLayerIndex)
+        val target = if (muted) 0f else targetVolumeFor(activeTrack, lastActiveLayerIndex, isMuseumDucking)
         fadeVolumeTo(target)
     }
 
@@ -83,16 +84,24 @@ class AdaptiveAudioEngine(
     }
 
     fun playMenuMusic() {
+        isMuseumDucking = false
         playMusicTrack(MusicTrack.MENU, layerIndex = 0)
     }
 
     fun startAdaptiveMusic(initialActiveLayerIndex: Int = 0) {
+        isMuseumDucking = false
         playMusicTrack(MusicTrack.JAPAN, layerIndex = initialActiveLayerIndex)
+    }
+
+    /** Gently ducks the sketchbook music underneath the Museum video's ambient soundscape. */
+    fun playMuseumUnderscore(track: MusicTrack = MusicTrack.JAPAN) {
+        isMuseumDucking = true
+        playMusicTrack(track, layerIndex = 0)
     }
 
     fun playMusicTrack(track: MusicTrack, layerIndex: Int = 0) {
         lastActiveLayerIndex = layerIndex
-        val targetVol = if (muted) 0f else targetVolumeFor(track, layerIndex)
+        val targetVol = if (muted) 0f else targetVolumeFor(track, layerIndex, isMuseumDucking)
 
         if (activeTrack == track && musicPlayer != null) {
             isPausedByLifecycle = false
@@ -120,7 +129,7 @@ class AdaptiveAudioEngine(
     fun setActiveMusicLayer(activeLayerIndex: Int) {
         lastActiveLayerIndex = activeLayerIndex
         if (musicPlayer == null) return
-        val targetVol = if (muted) 0f else targetVolumeFor(activeTrack, activeLayerIndex)
+        val targetVol = if (muted) 0f else targetVolumeFor(activeTrack, activeLayerIndex, isMuseumDucking)
         fadeVolumeTo(targetVol)
     }
 
@@ -156,10 +165,11 @@ class AdaptiveAudioEngine(
         scope.cancel()
     }
 
-    private fun targetVolumeFor(track: MusicTrack?, layerIndex: Int): Float = when (track) {
-        MusicTrack.MENU -> MENU_VOLUME
-        MusicTrack.JAPAN -> LAYER_VOLUMES[layerIndex.coerceIn(0, LAYER_VOLUMES.lastIndex)]
-        null -> 0f
+    private fun targetVolumeFor(track: MusicTrack?, layerIndex: Int, duckedForMuseum: Boolean): Float = when {
+        track == null -> 0f
+        duckedForMuseum -> MUSEUM_UNDERSCORE_VOLUME
+        track == MusicTrack.MENU -> MENU_VOLUME
+        else -> LAYER_VOLUMES[layerIndex.coerceIn(0, LAYER_VOLUMES.lastIndex)]
     }
 
     private fun fadeVolumeTo(targetVolume: Float) {
@@ -186,6 +196,7 @@ class AdaptiveAudioEngine(
         private const val FADE_STEPS = 16
         private const val FADE_STEP_DELAY_MS = 45L
         private const val MENU_VOLUME = 0.42f
+        private const val MUSEUM_UNDERSCORE_VOLUME = 0.20f
         private val LAYER_VOLUMES = floatArrayOf(0.40f, 0.48f, 0.56f)
     }
 }

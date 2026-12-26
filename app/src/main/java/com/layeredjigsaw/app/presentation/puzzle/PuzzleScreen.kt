@@ -172,7 +172,6 @@ private fun PuzzleAudioLifecycleEffect(audioEngine: AdaptiveAudioEngine, activeL
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            audioEngine.stopMusic(onlyIfTrack = com.layeredjigsaw.app.core.audio.MusicTrack.JAPAN)
         }
     }
 
@@ -243,7 +242,7 @@ private fun PuzzleEventEffect(
                     }
                 }
                 is PuzzleEvent.NavigateToMuseum -> {
-                    audioEngine.stopMusic()
+                    audioEngine.playMuseumUnderscore()
                     audioEngine.playSfx(SoundEffect.VICTORY, varyPitch = false)
                     onNavigateToMuseum(event.levelId, event.rank)
                 }
