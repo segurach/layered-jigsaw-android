@@ -30,34 +30,25 @@
 
 ---
 
-## 3. Bloquants Avant Publication Google Play
+## 3. Bloquants Avant Publication Google Play — ✅ Tous Soldés
 
-> [!CAUTION]
-> Ces 3 éléments doivent impérativement être réglés avant de soumettre le premier AAB sur la Google Play Console (`kryss-studio-release`).
-
-1. **Icône adaptative manquante (`res/mipmap-*` + `android:icon`)**
-   - [AndroidManifest.xml](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/AndroidManifest.xml) ne déclare ni `android:icon` ni `android:roundIcon`. Play Console rejette tout AAB sans icône adaptative (foreground/background/monochrome).
-2. **`applicationId` provisoire vs charte Kryss Studio**
-   - Actuellement `com.layeredjigsaw.app` (suffix `.debug`) dans [app/build.gradle.kts](file:///d:/Work/Android/layered-jigsaw-android/app/build.gradle.kts).
-   - Charte studio : `com.kryssdev.layeredjigsaw` (avec `applicationIdSuffix = ".dev"` en debug). *À trancher et migrer définitivement avant le tout premier upload Play Store.*
-3. **Splash Screen & Jingle officiel Kryss Studio**
-   - Charte studio : écran d'amorce anthracite `#121418`, emblème Coq-`K` (`ic_kryss_studio_emblem.webp`), *tap-to-skip*, jingle cinéma `sfx_kryss_studio.ogg` joué une fois au démarrage à froid.
-   - Actuellement : boot direct sur Papier Crème `#F9F7F2`.
+1. **✅ Icône adaptative (`res/mipmap-anydpi-v26/ic_launcher*.xml` + `AndroidManifest.xml`) :**
+   - Icône vectorielle 3 couches parchemin / or / ardoise + fond papier + calque monochrome Android 13+ branchée (`android:icon` + `android:roundIcon`).
+2. **✅ `applicationId` aligné sur la charte Kryss Studio :**
+   - `com.kryssdev.layeredjigsaw` (`versionName = "1.0.0"`, `versionCode = 1`) avec `applicationIdSuffix = ".dev"` et `versionNameSuffix = "-dev"` en debug.
+3. **✅ Splash Screen & Jingle officiel Kryss Studio :**
+   - `KryssStudioSplashOverlay` (`#121418`, Coq-`K` `ic_kryss_studio_emblem.webp`, `KRYSS STUDIO` / `PRÉSENTE`, balayage lumineux, *tap-to-skip*, jingle `sfx_kryss_studio.ogg` joué une fois au démarrage à froid) raccordé sur `Theme.SplashScreen` (`@color/kryss_anthracite` + `@drawable/splash_empty_icon`) sans flash.
 
 ---
 
-## 4. Dette Technique & Opportunités (Non Bloquants)
+## 4. Dette Technique & Opportunités (Suivi)
 
-### A. Fichiers dépassant la cible 150–200 lignes (Règle 8)
-- **Priorité haute :**
-  - [PuzzleViewModel.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/PuzzleViewModel.kt) (`629` lignes) → extraire `PuzzleSessionCodec` (restore/save) et `PuzzleAssistController`.
-  - [PuzzleBoardCanvas.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/PuzzleBoardCanvas.kt) (`468` lignes) → extraire `PuzzleBoardGestures.kt` et `PuzzlePieceRenderer.kt`.
-  - [PuzzleScreen.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/puzzle/PuzzleScreen.kt) (`468` lignes) → extraire `PuzzleEffects.kt` et `PuzzleHudOverlays.kt`.
-  - [MuseumScreen.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/presentation/museum/MuseumScreen.kt) (`362` lignes) → extraire `MuseumVideoPlayer.kt`.
-- **Priorité moyenne :** `PuzzleHud.kt` (`301`), `SnapAndClusterUseCase.kt` (`288`), `CharacterSelectorScreen.kt` (`236`), `DeckRail.kt` (`224`), `LayeredJigsawNavHost.kt` (`212`).
+### A. Découpages effectués & restants (Règle 8)
+- **✅ Déjà découpés :** `MuseumVideoPlayer.kt` extrait de `MuseumScreen.kt` ; `PuzzleBoardGestures.kt` extrait de `PuzzleBoardCanvas.kt`.
+- **Restant (non bloquant) :** `PuzzleViewModel.kt` (`629`), `PuzzleScreen.kt` (`468`), `PuzzleBoardCanvas.kt` (`368`), `PuzzleHud.kt` (`301`).
 
 ### B. Avertissement de dépréciation
-- [DiagnosticScreen.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/core/logging/DiagnosticScreen.kt) (ligne 53) : `LocalClipboardManager` déprécié → migrer vers `LocalClipboard`.
+- **✅ Corrigé :** `DiagnosticScreen.kt` migré de `LocalClipboardManager` vers `LocalClipboard` + `ClipEntry`.
 
 ### C. Contenu & Finition Produit
 - Finaliser les **5 tableaux Japon restants** (Nikko, Kyoto, Nara, Osaka, Kamakura) selon [suivi-carnet-japon.md](file:///d:/Work/Android/layered-jigsaw-android/doc/suivi-carnet-japon.md).

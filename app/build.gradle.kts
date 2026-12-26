@@ -10,11 +10,11 @@ android {
     compileSdk = 35
 
     defaultConfig {
-        applicationId = "com.layeredjigsaw.app"
+        applicationId = "com.kryssdev.layeredjigsaw"
         minSdk = 26
         targetSdk = 35
         versionCode = 1
-        versionName = "0.1.0"
+        versionName = "1.0.0"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         vectorDrawables {
@@ -36,11 +36,11 @@ android {
 
     buildTypes {
         debug {
-            applicationIdSuffix = ".debug"
-            versionNameSuffix = "-debug"
+            applicationIdSuffix = ".dev"
+            versionNameSuffix = "-dev"
             isDebuggable = true
             buildConfigField("boolean", "ENABLE_DIAGNOSTICS", "true")
-            buildConfigField("String", "BUILD_ENV", "\"debug\"")
+            buildConfigField("String", "BUILD_ENV", "\"dev\"")
         }
 
         create("staging") {

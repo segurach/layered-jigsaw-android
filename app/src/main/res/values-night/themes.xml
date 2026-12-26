@@ -1,13 +1,13 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.LayeredJigsaw.Starting" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/night_studio</item>
-        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_splash_emblem</item>
+        <item name="windowSplashScreenBackground">@color/kryss_anthracite</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/splash_empty_icon</item>
         <item name="postSplashScreenTheme">@style/Theme.LayeredJigsaw</item>
     </style>
 
     <style name="Theme.LayeredJigsaw" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/night_studio</item>
+        <item name="android:windowBackground">@color/kryss_anthracite</item>
         <item name="android:statusBarColor">@android:color/transparent</item>
         <item name="android:navigationBarColor">@android:color/transparent</item>
     </style>

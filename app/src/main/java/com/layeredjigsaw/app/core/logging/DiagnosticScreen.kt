@@ -1,5 +1,6 @@
 package com.layeredjigsaw.app.core.logging
 
+import android.content.ClipData
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -31,10 +32,10 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.ClipEntry
+import androidx.compose.ui.platform.LocalClipboard
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.layeredjigsaw.app.R
@@ -50,7 +51,7 @@ fun DiagnosticScreen(logFileStore: LogFileStore, onBack: () -> Unit, modifier: M
     var logLines by remember { mutableStateOf<List<String>>(emptyList()) }
     val snackbarHostState = remember { SnackbarHostState() }
     val scope = rememberCoroutineScope()
-    val clipboardManager = LocalClipboardManager.current
+    val clipboard = LocalClipboard.current
     val context = LocalContext.current
     val copiedMessage = stringResource(id = R.string.diagnostic_copied_feedback)
 
@@ -73,8 +74,10 @@ fun DiagnosticScreen(logFileStore: LogFileStore, onBack: () -> Unit, modifier: M
                 onBack = onBack,
                 onCopy = {
                     val content = logLines.joinToString(separator = "\n")
-                    clipboardManager.setText(AnnotatedString(content))
-                    scope.launch { snackbarHostState.showSnackbar(copiedMessage) }
+                    scope.launch {
+                        clipboard.setClipEntry(ClipEntry(ClipData.newPlainText("logs", content)))
+                        snackbarHostState.showSnackbar(copiedMessage)
+                    }
                 },
                 onShare = {
                     DiagnosticShareHelper.shareLogFile(context, logFileStore.activeLogFile())

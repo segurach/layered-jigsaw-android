@@ -3,6 +3,9 @@
     <!-- Identité -->
     <string name="app_name">Layered Jigsaw</string>
     <string name="app_tagline">Souvenirs en trois couches</string>
+    <string name="studio_brand_line_1">KRYSS</string>
+    <string name="studio_brand_line_2">STUDIO</string>
+    <string name="studio_splash_presents">PRÉSENTE</string>
 
     <!-- Actions communes -->
     <string name="action_back">Retour</string>

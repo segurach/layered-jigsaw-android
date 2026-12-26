@@ -12,14 +12,18 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.core.view.WindowCompat
+import com.layeredjigsaw.app.core.ui.splash.KryssStudioSplashOverlay
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.presentation.navigation.LayeredJigsawNavHost
 
-private const val SPLASH_EXIT_DURATION_MS = 300L
-private const val SPLASH_EXIT_SCALE = 1.04f
+private const val SPLASH_EXIT_DURATION_MS = 180L
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -29,8 +33,6 @@ class MainActivity : ComponentActivity() {
         splashScreen.setOnExitAnimationListener { splashScreenViewProvider ->
             splashScreenViewProvider.view.animate()
                 .alpha(0f)
-                .scaleX(SPLASH_EXIT_SCALE)
-                .scaleY(SPLASH_EXIT_SCALE)
                 .setDuration(SPLASH_EXIT_DURATION_MS)
                 .setInterpolator(DecelerateInterpolator())
                 .withEndAction {
@@ -58,10 +60,13 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val darkTheme = isSystemInDarkTheme()
+            var showStudioSplash by remember { mutableStateOf(!hasPlayedStudioSplash) }
+
             SideEffect {
                 val controller = WindowCompat.getInsetsController(window, window.decorView)
-                controller.isAppearanceLightStatusBars = !darkTheme
-                controller.isAppearanceLightNavigationBars = !darkTheme
+                val lightIconsNeeded = showStudioSplash || darkTheme
+                controller.isAppearanceLightStatusBars = !lightIconsNeeded
+                controller.isAppearanceLightNavigationBars = !lightIconsNeeded
             }
 
             LayeredJigsawTheme(darkTheme = darkTheme) {
@@ -69,9 +74,22 @@ class MainActivity : ComponentActivity() {
                     modifier = Modifier.fillMaxSize(),
                     color = MaterialTheme.colorScheme.background
                 ) {
-                    LayeredJigsawNavHost(appContainer = appContainer)
+                    if (showStudioSplash) {
+                        KryssStudioSplashOverlay(
+                            onFinished = {
+                                hasPlayedStudioSplash = true
+                                showStudioSplash = false
+                            }
+                        )
+                    } else {
+                        LayeredJigsawNavHost(appContainer = appContainer)
+                    }
                 }
             }
         }
+    }
+
+    companion object {
+        private var hasPlayedStudioSplash = false
     }
 }
