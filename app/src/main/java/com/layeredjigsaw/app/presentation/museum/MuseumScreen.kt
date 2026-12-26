@@ -291,7 +291,7 @@ private fun MuseumNarrativeCard(title: String, narrative: String) {
                 Spacer(modifier = Modifier.height(4.dp))
                 Text(
                     text = narrative,
-                    style = MaterialTheme.typography.bodySmall,
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center
                 )

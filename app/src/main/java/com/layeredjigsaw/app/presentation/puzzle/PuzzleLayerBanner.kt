@@ -65,3 +65,28 @@ fun PuzzleLayerRevealBanner(revealedLayer: LayerId?, modifier: Modifier = Modifi
         }
     }
 }
+
+@Composable
+fun PuzzleFirstDrawHintBubble(visible: Boolean, modifier: Modifier = Modifier) {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    AnimatedVisibility(
+        visible = visible,
+        enter = fadeIn() + slideInVertically { it / 2 },
+        exit = fadeOut() + slideOutVertically { it / 2 },
+        modifier = modifier
+    ) {
+        Surface(
+            shape = MaterialTheme.shapes.extraLarge,
+            color = extendedColors.paperCard.copy(alpha = 0.95f),
+            border = BorderStroke(1.2.dp, extendedColors.rankGold),
+            shadowElevation = 4.dp
+        ) {
+            Text(
+                text = stringResource(id = R.string.puzzle_first_draw_hint),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+            )
+        }
+    }
+}

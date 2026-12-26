@@ -397,11 +397,17 @@ private fun PuzzleBottomDock(
     modifier: Modifier = Modifier
 ) {
     val spawnBottomOffsetPx = with(LocalDensity.current) { DECK_SPAWN_BOTTOM_OFFSET.toPx() }
+    val backLayer = puzzle.layers[LayerId.BACK]
+    val isFirstDrawPending = puzzle.activeLayer == LayerId.BACK &&
+        backLayer != null &&
+        backLayer.pieces.all { it.location == com.layeredjigsaw.app.domain.model.PieceLocation.IN_DECK }
     Column(
         modifier = modifier,
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
+        PuzzleFirstDrawHintBubble(visible = isFirstDrawPending)
+
         AnimatedVisibility(
             visible = hudShown,
             enter = fadeIn() + slideInVertically { it },
@@ -437,7 +443,7 @@ private fun PuzzleBottomDock(
         DeckRail(
             puzzle = puzzle,
             layerBitmaps = layerBitmaps,
-            highlightActiveDeck = state.aimHighlightDeck,
+            highlightActiveDeck = state.aimHighlightDeck || isFirstDrawPending,
             onDrawPiece = { layerId ->
                 audioEngine.playSfx(SoundEffect.GRAB)
                 val screenPoint = Offset(

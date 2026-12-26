@@ -21,6 +21,7 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -72,8 +73,12 @@ fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = 
             containerColor = if (tile.isUnlocked) extendedColors.paperCard else extendedColors.paperIvory
         ),
         border = BorderStroke(
-            width = if (tile.isNewlyUnlocked) 2.dp else 1.dp,
-            color = if (tile.isNewlyUnlocked) extendedColors.rankGold else MaterialTheme.colorScheme.outline
+            width = if (tile.isNewlyUnlocked || tile.earnedStars >= STAR_COUNT) 1.8.dp else 1.dp,
+            color = if (tile.isNewlyUnlocked || tile.earnedStars >= STAR_COUNT) {
+                extendedColors.rankGold
+            } else {
+                MaterialTheme.colorScheme.outline
+            }
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = if (tile.isUnlocked) 3.dp else 0.dp)
     ) {
@@ -147,6 +152,23 @@ private fun LevelTileThumbnail(tile: LevelTileUiModel) {
                 contentDescription = stringResource(id = R.string.gallery_secret_level_locked),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(32.dp)
+            )
+        }
+
+        // Travel passport-style step stamp ("01", "02"...)
+        Surface(
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(6.dp),
+            shape = MaterialTheme.shapes.extraSmall,
+            color = extendedColors.paperCard.copy(alpha = 0.88f),
+            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline)
+        ) {
+            Text(
+                text = tile.orderIndex.toString().padStart(2, '0'),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
             )
         }
     }

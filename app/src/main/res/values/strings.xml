@@ -90,4 +90,19 @@
     <string name="credits_music_japan_role">Carnet — Voyage au Japon</string>
     <string name="credits_music_attribution">Par %1$s · Pixabay</string>
     <string name="credits_music_license_note">Toutes les musiques sont diffusées sous licence Pixabay (sans Content ID).</string>
+
+    <!-- Tutoriel / Comment jouer -->
+    <string name="tutorial_button">Comment jouer</string>
+    <string name="tutorial_title">Comment jouer</string>
+    <string name="tutorial_subtitle">Quatre gestes simples pour restaurer chaque souvenir</string>
+    <string name="tutorial_step1_title">1. Trois couches superposées</string>
+    <string name="tutorial_step1_desc">Touchez le paquet actif en bas (C1 → C2 → C3) pour piocher vos pièces et révéler l’aquarelle plan par plan.</string>
+    <string name="tutorial_step2_title">2. Assemblez où vous voulez</string>
+    <string name="tutorial_step2_desc">Triez vos pièces autour du cadre et collez les voisines ensemble en groupes avant de les poser à leur place.</string>
+    <string name="tutorial_step3_title">3. Zoom et vue plein écran</string>
+    <string name="tutorial_step3_desc">Double-tapez ou pincez pour zoomer sur les détails. Le cadenas épingle ou masque les contrôles en jeu.</string>
+    <string name="tutorial_step4_title">4. Révélez le Mode Musée</string>
+    <string name="tutorial_step4_desc">Une fois les 3 couches réunies, le tableau s’anime en plein écran et débloque la suite du carnet.</string>
+    <string name="tutorial_got_it">Compris, c’est parti !</string>
+    <string name="puzzle_first_draw_hint">Touchez C1 ci-dessous pour piocher votre première pièce</string>
 </resources>

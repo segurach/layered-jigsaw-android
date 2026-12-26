@@ -3,10 +3,16 @@ package com.layeredjigsaw.app.presentation.navigation
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -27,6 +33,7 @@ import com.layeredjigsaw.app.presentation.museum.MuseumViewModel
 import com.layeredjigsaw.app.presentation.puzzle.PuzzleScreen
 import com.layeredjigsaw.app.presentation.puzzle.PuzzleUseCases
 import com.layeredjigsaw.app.presentation.puzzle.PuzzleViewModel
+import kotlinx.coroutines.launch
 
 private const val ROUTE_CHARACTERS = "characters"
 private const val ROUTE_GALLERY = "gallery/{characterId}"
@@ -57,6 +64,12 @@ fun LayeredJigsawNavHost(appContainer: AppContainer, modifier: Modifier = Modifi
 private fun NavGraphBuilder.charactersRoute(appContainer: AppContainer, navController: NavHostController) {
     composable(ROUTE_CHARACTERS) {
         MenuMusicLifecycleEffect(appContainer)
+        val scope = rememberCoroutineScope()
+        val hasSeenTutorial by appContainer.tutorialPreferences.hasSeenTutorialFlow
+            .collectAsStateWithLifecycle(initialValue = true)
+        var isMuted by remember(appContainer.audioEngine) {
+            mutableStateOf(appContainer.audioEngine.isMuted())
+        }
         val viewModel: CharacterSelectorViewModel = viewModel(
             factory = CharacterSelectorViewModel.factory(
                 levelRepository = appContainer.levelRepository,
@@ -67,6 +80,16 @@ private fun NavGraphBuilder.charactersRoute(appContainer: AppContainer, navContr
         )
         CharacterSelectorScreen(
             viewModel = viewModel,
+            isMuted = isMuted,
+            showTutorialInitially = !hasSeenTutorial,
+            onToggleMute = {
+                val next = !isMuted
+                isMuted = next
+                appContainer.audioEngine.setMuted(next)
+            },
+            onTutorialDismissed = {
+                scope.launch { appContainer.tutorialPreferences.markTutorialSeen() }
+            },
             onNavigateToGallery = { characterId -> navController.navigate("gallery/$characterId") },
             onNavigateToPuzzle = { levelId, rank ->
                 navController.navigate("puzzle/$levelId/${rank.name}")

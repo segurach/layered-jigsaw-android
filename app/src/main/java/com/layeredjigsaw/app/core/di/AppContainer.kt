@@ -14,6 +14,7 @@ import com.layeredjigsaw.app.data.bitmap.AssetPuzzleLayerLoader
 import com.layeredjigsaw.app.data.catalog.AssetLevelRepository
 import com.layeredjigsaw.app.data.persistence.DataStoreProgressRepository
 import com.layeredjigsaw.app.data.persistence.DataStoreSessionRepository
+import com.layeredjigsaw.app.data.persistence.TutorialPreferencesRepository
 import com.layeredjigsaw.app.domain.repository.LevelRepository
 import com.layeredjigsaw.app.domain.repository.ProgressRepository
 import com.layeredjigsaw.app.domain.repository.SessionRepository
@@ -55,6 +56,10 @@ class AppContainer(
     )
 
     val sessionRepository: SessionRepository = DataStoreSessionRepository(
+        dataStore = applicationContext.appPreferencesDataStore
+    )
+
+    val tutorialPreferences: TutorialPreferencesRepository = TutorialPreferencesRepository(
         dataStore = applicationContext.appPreferencesDataStore
     )
 

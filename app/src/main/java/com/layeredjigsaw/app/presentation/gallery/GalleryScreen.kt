@@ -31,6 +31,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.core.ui.effects.PaperGrainOverlay
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.domain.model.DifficultyRank
 import kotlinx.coroutines.delay
@@ -69,39 +70,42 @@ fun GalleryScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-        ) {
-            GalleryTopBar(
-                title = state.characterName,
-                subtitle = state.characterSubtitle,
-                earnedStars = state.earnedStars,
-                totalStars = state.totalStars,
-                onBack = { viewModel.handleIntent(GalleryIntent.NavigateBack) }
-            )
+        Box(modifier = Modifier.fillMaxSize()) {
+            PaperGrainOverlay()
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                GalleryTopBar(
+                    title = state.characterName,
+                    subtitle = state.characterSubtitle,
+                    earnedStars = state.earnedStars,
+                    totalStars = state.totalStars,
+                    onBack = { viewModel.handleIntent(GalleryIntent.NavigateBack) }
+                )
 
-            if (state.isLoading) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center
-                ) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                }
-            } else {
-                LazyVerticalGrid(
-                    columns = GridCells.Fixed(GALLERY_COLUMNS),
-                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    items(items = state.levels, key = { it.id }) { tile ->
-                        LevelTile(
-                            tile = tile,
-                            onClick = { viewModel.handleIntent(GalleryIntent.SelectLevel(tile.id)) }
-                        )
+                if (state.isLoading) {
+                    Box(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    }
+                } else {
+                    LazyVerticalGrid(
+                        columns = GridCells.Fixed(GALLERY_COLUMNS),
+                        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        items(items = state.levels, key = { it.id }) { tile ->
+                            LevelTile(
+                                tile = tile,
+                                onClick = { viewModel.handleIntent(GalleryIntent.SelectLevel(tile.id)) }
+                            )
+                        }
                     }
                 }
             }

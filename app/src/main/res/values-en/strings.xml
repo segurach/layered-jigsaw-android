@@ -90,4 +90,19 @@
     <string name="credits_music_japan_role">Sketchbook — Voyage to Japan</string>
     <string name="credits_music_attribution">By %1$s · Pixabay</string>
     <string name="credits_music_license_note">All music tracks are licensed under the Pixabay Content License (no Content ID).</string>
+
+    <!-- Tutorial / How to Play -->
+    <string name="tutorial_button">How to play</string>
+    <string name="tutorial_title">How to Play</string>
+    <string name="tutorial_subtitle">Four simple gestures to restore each memory</string>
+    <string name="tutorial_step1_title">1. Three stacked layers</string>
+    <string name="tutorial_step1_desc">Tap the active deck below (L1 → L2 → L3) to draw pieces and reveal the painting layer by layer.</string>
+    <string name="tutorial_step2_title">2. Group pieces freely</string>
+    <string name="tutorial_step2_desc">Sort pieces around the board and snap neighbors together into clusters before placing them on the grid.</string>
+    <string name="tutorial_step3_title">3. Zoom &amp; full-screen canvas</string>
+    <string name="tutorial_step3_desc">Double-tap or pinch to zoom into fine details. Use the lock icon to pin or auto-hide controls.</string>
+    <string name="tutorial_step4_title">4. Unlock Museum Mode</string>
+    <string name="tutorial_step4_desc">Complete all 3 layers to watch the living watercolor come alive and unlock the next stop.</string>
+    <string name="tutorial_got_it">Got it, let’s play!</string>
+    <string name="puzzle_first_draw_hint">Tap L1 below to draw your first piece</string>
 </resources>

@@ -1,5 +1,6 @@
 package com.layeredjigsaw.app.presentation.characters
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,11 +13,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -28,6 +32,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -36,6 +41,8 @@ import androidx.compose.ui.util.lerp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.layeredjigsaw.app.BuildConfig
 import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.core.ui.effects.PaperGrainOverlay
+import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.domain.model.DifficultyRank
 import kotlin.math.absoluteValue
 
@@ -45,6 +52,10 @@ private const val MIN_PAGE_ALPHA = 0.65f
 @Composable
 fun CharacterSelectorScreen(
     viewModel: CharacterSelectorViewModel,
+    isMuted: Boolean,
+    showTutorialInitially: Boolean,
+    onToggleMute: () -> Unit,
+    onTutorialDismissed: () -> Unit,
     onNavigateToGallery: (String) -> Unit,
     onNavigateToPuzzle: (String, DifficultyRank) -> Unit,
     onNavigateToDiagnostics: () -> Unit,
@@ -52,6 +63,15 @@ fun CharacterSelectorScreen(
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     var showCredits by remember { mutableStateOf(false) }
+    var showTutorial by remember { mutableStateOf(false) }
+    var autoTutorialHandled by remember { mutableStateOf(false) }
+
+    LaunchedEffect(showTutorialInitially) {
+        if (showTutorialInitially && !autoTutorialHandled) {
+            autoTutorialHandled = true
+            showTutorial = true
+        }
+    }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -67,45 +87,45 @@ fun CharacterSelectorScreen(
         modifier = modifier.fillMaxSize(),
         containerColor = MaterialTheme.colorScheme.background
     ) { innerPadding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .padding(vertical = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.SpaceBetween
-        ) {
-            CharacterSelectorHeader()
-
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxWidth(),
-                contentAlignment = Alignment.Center
-            ) {
-                if (state.isLoading) {
-                    CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
-                } else if (state.characters.isNotEmpty()) {
-                    CharacterCarousel(
-                        characters = state.characters,
-                        onSelectCharacter = { id ->
-                            viewModel.handleIntent(CharacterSelectorIntent.SelectCharacter(id))
-                        }
-                    )
-                }
-            }
-
+        Box(modifier = Modifier.fillMaxSize()) {
+            PaperGrainOverlay()
             Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+                    .padding(top = 8.dp, bottom = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
-                state.resumeSession?.let { resume ->
-                    ResumeSessionButton(
-                        resume = resume,
-                        onClick = { viewModel.handleIntent(CharacterSelectorIntent.ResumeActiveSession) }
-                    )
+                CharacterSelectorTopActions(
+                    isMuted = isMuted,
+                    onOpenTutorial = { showTutorial = true },
+                    onToggleMute = onToggleMute
+                )
+
+                CharacterSelectorHeader()
+
+                Box(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxWidth(),
+                    contentAlignment = Alignment.Center
+                ) {
+                    if (state.isLoading) {
+                        CircularProgressIndicator(color = MaterialTheme.colorScheme.primary)
+                    } else if (state.characters.isNotEmpty()) {
+                        CharacterCarousel(
+                            characters = state.characters,
+                            onSelectCharacter = { id ->
+                                viewModel.handleIntent(CharacterSelectorIntent.SelectCharacter(id))
+                            }
+                        )
+                    }
                 }
-                VersionFooter(
+
+                CharacterSelectorFooter(
+                    resumeSession = state.resumeSession,
+                    onResume = { viewModel.handleIntent(CharacterSelectorIntent.ResumeActiveSession) },
                     onVersionTap = { viewModel.handleIntent(CharacterSelectorIntent.OnVersionTap) },
                     onOpenCredits = { showCredits = true }
                 )
@@ -115,6 +135,62 @@ fun CharacterSelectorScreen(
 
     if (showCredits) {
         CreditsBottomSheet(onDismiss = { showCredits = false })
+    }
+    if (showTutorial) {
+        HowToPlayBottomSheet(
+            onDismiss = {
+                showTutorial = false
+                onTutorialDismissed()
+            }
+        )
+    }
+}
+
+@Composable
+private fun CharacterSelectorFooter(
+    resumeSession: ResumeSessionUiModel?,
+    onResume: () -> Unit,
+    onVersionTap: () -> Unit,
+    onOpenCredits: () -> Unit
+) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        resumeSession?.let { resume ->
+            ResumeSessionButton(resume = resume, onClick = onResume)
+        }
+        VersionFooter(onVersionTap = onVersionTap, onOpenCredits = onOpenCredits)
+    }
+}
+
+@Composable
+private fun CharacterSelectorTopActions(isMuted: Boolean, onOpenTutorial: () -> Unit, onToggleMute: () -> Unit) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 12.dp),
+        horizontalArrangement = Arrangement.End,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        IconButton(onClick = onOpenTutorial) {
+            Icon(
+                painter = painterResource(id = R.drawable.ic_hud_help),
+                contentDescription = stringResource(id = R.string.tutorial_button),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        IconButton(onClick = onToggleMute) {
+            Icon(
+                painter = painterResource(
+                    id = if (isMuted) R.drawable.ic_hud_volume_off else R.drawable.ic_hud_volume_on
+                ),
+                contentDescription = stringResource(
+                    id = if (isMuted) R.string.puzzle_audio_unmute else R.string.puzzle_audio_mute
+                ),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
     }
 }
 
@@ -171,33 +247,64 @@ private fun CharacterSelectorHeader() {
 @Composable
 private fun CharacterCarousel(characters: List<CharacterCardUiModel>, onSelectCharacter: (String) -> Unit) {
     val pagerState = rememberPagerState(pageCount = { characters.size })
+    val extendedColors = LayeredJigsawTheme.extendedColors
 
-    HorizontalPager(
-        state = pagerState,
-        contentPadding = PaddingValues(horizontal = 44.dp),
-        pageSpacing = 12.dp,
-        modifier = Modifier.fillMaxWidth()
-    ) { page ->
-        val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
-            .absoluteValue
-            .coerceIn(0f, 1f)
-        val focusFraction = 1f - pageOffset
-        val scale = lerp(MIN_PAGE_SCALE, 1f, focusFraction)
-        val alphaValue = lerp(MIN_PAGE_ALPHA, 1f, focusFraction)
-        val character = characters[page]
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        HorizontalPager(
+            state = pagerState,
+            contentPadding = PaddingValues(horizontal = 44.dp),
+            pageSpacing = 12.dp,
+            modifier = Modifier.fillMaxWidth()
+        ) { page ->
+            val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
+                .absoluteValue
+                .coerceIn(0f, 1f)
+            val focusFraction = 1f - pageOffset
+            val scale = lerp(MIN_PAGE_SCALE, 1f, focusFraction)
+            val alphaValue = lerp(MIN_PAGE_ALPHA, 1f, focusFraction)
+            val character = characters[page]
 
-        CharacterCard(
-            character = character,
-            focusFraction = focusFraction,
-            onClick = { onSelectCharacter(character.id) },
-            modifier = Modifier
-                .fillMaxWidth()
-                .graphicsLayer {
-                    scaleX = scale
-                    scaleY = scale
-                    alpha = alphaValue
+            CharacterCard(
+                character = character,
+                focusFraction = focusFraction,
+                onClick = { onSelectCharacter(character.id) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .graphicsLayer {
+                        scaleX = scale
+                        scaleY = scale
+                        alpha = alphaValue
+                    }
+            )
+        }
+
+        if (characters.size > 1) {
+            Row(
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                repeat(characters.size) { index ->
+                    val selected = pagerState.currentPage == index
+                    Box(
+                        modifier = Modifier
+                            .height(6.dp)
+                            .width(if (selected) 20.dp else 6.dp)
+                            .clip(CircleShape)
+                            .background(
+                                if (selected) {
+                                    extendedColors.rankGold
+                                } else {
+                                    MaterialTheme.colorScheme.outline
+                                }
+                            )
+                    )
                 }
-        )
+            }
+        }
     }
 }
 
