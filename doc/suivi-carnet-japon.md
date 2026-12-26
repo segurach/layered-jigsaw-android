@@ -81,4 +81,4 @@
 
 - **Tokyo (`japan_01_tokyo.mp4`) :** à ~5,5 s, Flow a ajouté de faux traits calligraphiques sur les lanternes rouges initialement vierges en les faisant bouger (acceptable pour le POC, à surveiller sur les prochaines vidéos grâce à `keep all lanterns completely blank`).
 - **Fallback Musée sans vidéo :** tant qu'un tableau n'a pas encore sa vidéo Flow, `MuseumViewModel` affiche `backLayerAsset` en fallback (envisager `masterPreviewAsset` si besoin d'afficher le tableau complet avant vidéo).
-- **Audio musical (reporté) :** les 3 pistes `app/src/main/res/raw/music_layer_*.mp3` ont été jugées trop stressantes par Christophe — à remplacer plus tard par une ambiance cosy/acoustique.
+- **Audio musical (✅ remplacé) :** les 3 pistes stressantes `music_layer_*.mp3` ont été remplacées par 2 pistes Pixabay **100 % sans Content ID** (`music_menu_espresso_brown.ogg` pour Menu/Galerie et `music_japan_koto.ogg` pour le Carnet Japon, normalisées `-18 LUFS`). Voir [credits-audio.md](file:///d:/Work/Android/layered-jigsaw-android/doc/credits-audio.md).

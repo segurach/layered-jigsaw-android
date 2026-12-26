@@ -1,7 +1,12 @@
 package com.layeredjigsaw.app.presentation.navigation
 
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.navigation.NavGraphBuilder
 import androidx.navigation.NavHostController
@@ -51,6 +56,7 @@ fun LayeredJigsawNavHost(appContainer: AppContainer, modifier: Modifier = Modifi
 
 private fun NavGraphBuilder.charactersRoute(appContainer: AppContainer, navController: NavHostController) {
     composable(ROUTE_CHARACTERS) {
+        MenuMusicLifecycleEffect(appContainer)
         val viewModel: CharacterSelectorViewModel = viewModel(
             factory = CharacterSelectorViewModel.factory(
                 levelRepository = appContainer.levelRepository,
@@ -79,6 +85,7 @@ private fun NavGraphBuilder.galleryRoute(appContainer: AppContainer, navControll
         route = ROUTE_GALLERY,
         arguments = listOf(navArgument(ARG_CHARACTER_ID) { type = NavType.StringType })
     ) { backStackEntry ->
+        MenuMusicLifecycleEffect(appContainer)
         val characterId = backStackEntry.arguments?.getString(ARG_CHARACTER_ID).orEmpty()
         val viewModel: GalleryViewModel = viewModel(
             factory = GalleryViewModel.factory(
@@ -147,6 +154,9 @@ private fun NavGraphBuilder.museumRoute(appContainer: AppContainer, navControlle
         route = ROUTE_MUSEUM,
         arguments = listOf(navArgument(ARG_LEVEL_ID) { type = NavType.StringType })
     ) { backStackEntry ->
+        LaunchedEffect(appContainer.audioEngine) {
+            appContainer.audioEngine.stopMusic()
+        }
         val levelId = backStackEntry.arguments?.getString(ARG_LEVEL_ID).orEmpty()
         val viewModel: MuseumViewModel = viewModel(
             factory = MuseumViewModel.factory(
@@ -176,6 +186,26 @@ private fun NavGraphBuilder.diagnosticRoute(appContainer: AppContainer, navContr
                 logFileStore = store,
                 onBack = { navController.popBackStack() }
             )
+        }
+    }
+}
+
+@Composable
+private fun MenuMusicLifecycleEffect(appContainer: AppContainer) {
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val audioEngine = appContainer.audioEngine
+    DisposableEffect(lifecycleOwner, audioEngine) {
+        audioEngine.playMenuMusic()
+        val observer = LifecycleEventObserver { _, event ->
+            when (event) {
+                Lifecycle.Event.ON_PAUSE -> audioEngine.pauseMusic()
+                Lifecycle.Event.ON_RESUME -> audioEngine.resumeMusic()
+                else -> Unit
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycleOwner.lifecycle.removeObserver(observer)
         }
     }
 }

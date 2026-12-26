@@ -23,6 +23,11 @@ enum class SoundEffect {
     VICTORY
 }
 
+enum class MusicTrack {
+    MENU,
+    JAPAN
+}
+
 class AdaptiveAudioEngine(
     private val appContext: Context,
     pitchSeed: Long = DEFAULT_PITCH_SEED
@@ -49,10 +54,11 @@ class AdaptiveAudioEngine(
         SoundEffect.VICTORY to soundPool.load(appContext, R.raw.sfx_victory, 1)
     )
 
-    private val musicPlayers = mutableListOf<MediaPlayer>()
-    private val currentVolumes = floatArrayOf(0f, 0f, 0f)
+    private var musicPlayer: MediaPlayer? = null
+    private var activeTrack: MusicTrack? = null
+    private var currentVolume = 0f
     private var fadeJob: Job? = null
-    private var isMusicRunning = false
+    private var isPausedByLifecycle = false
     private var muted = false
     private var lastActiveLayerIndex = 0
 
@@ -61,15 +67,8 @@ class AdaptiveAudioEngine(
     fun setMuted(isMuted: Boolean) {
         if (muted == isMuted) return
         muted = isMuted
-        if (!isMusicRunning) return
-        val targets = if (muted) {
-            FloatArray(LAYER_VOLUMES.size) { 0f }
-        } else {
-            FloatArray(LAYER_VOLUMES.size) { idx ->
-                if (idx <= lastActiveLayerIndex) LAYER_VOLUMES[idx] else 0f
-            }
-        }
-        crossfadeTo(targets)
+        val target = if (muted) 0f else targetVolumeFor(activeTrack, lastActiveLayerIndex)
+        fadeVolumeTo(target)
     }
 
     fun playSfx(effect: SoundEffect, varyPitch: Boolean = true) {
@@ -83,56 +82,72 @@ class AdaptiveAudioEngine(
         soundPool.play(sampleId, SFX_VOLUME, SFX_VOLUME, 1, 0, pitch)
     }
 
+    fun playMenuMusic() {
+        playMusicTrack(MusicTrack.MENU, layerIndex = 0)
+    }
+
     fun startAdaptiveMusic(initialActiveLayerIndex: Int = 0) {
-        lastActiveLayerIndex = initialActiveLayerIndex
-        if (isMusicRunning) {
-            setActiveMusicLayer(initialActiveLayerIndex)
+        playMusicTrack(MusicTrack.JAPAN, layerIndex = initialActiveLayerIndex)
+    }
+
+    fun playMusicTrack(track: MusicTrack, layerIndex: Int = 0) {
+        lastActiveLayerIndex = layerIndex
+        val targetVol = if (muted) 0f else targetVolumeFor(track, layerIndex)
+
+        if (activeTrack == track && musicPlayer != null) {
+            isPausedByLifecycle = false
+            runCatching { if (musicPlayer?.isPlaying == false) musicPlayer?.start() }
+            fadeVolumeTo(targetVol)
             return
         }
-        stopAndReleaseMusicPlayers()
-        val rawTracks = listOf(R.raw.music_layer_1, R.raw.music_layer_2, R.raw.music_layer_3)
-        rawTracks.forEachIndexed { index, rawRes ->
-            val player = runCatching { MediaPlayer.create(appContext, rawRes) }.getOrNull() ?: return@forEachIndexed
-            player.isLooping = true
-            val initialVol = if (!muted && index <= initialActiveLayerIndex) LAYER_VOLUMES[index] else 0f
-            player.setVolume(initialVol, initialVol)
-            currentVolumes[index] = initialVol
-            musicPlayers.add(player)
+
+        stopMusic()
+        val rawRes = when (track) {
+            MusicTrack.MENU -> R.raw.music_menu_espresso_brown
+            MusicTrack.JAPAN -> R.raw.music_japan_koto
         }
-        musicPlayers.forEach { runCatching { it.start() } }
-        isMusicRunning = musicPlayers.isNotEmpty()
+        val player = runCatching { MediaPlayer.create(appContext, rawRes) }.getOrNull() ?: return
+        player.isLooping = true
+        player.setVolume(0f, 0f)
+        musicPlayer = player
+        activeTrack = track
+        currentVolume = 0f
+        isPausedByLifecycle = false
+        runCatching { player.start() }
+        fadeVolumeTo(targetVol)
     }
 
     fun setActiveMusicLayer(activeLayerIndex: Int) {
         lastActiveLayerIndex = activeLayerIndex
-        if (!isMusicRunning) return
-        val targets = if (muted) {
-            FloatArray(LAYER_VOLUMES.size) { 0f }
-        } else {
-            FloatArray(LAYER_VOLUMES.size) { idx ->
-                if (idx <= activeLayerIndex) LAYER_VOLUMES[idx] else 0f
-            }
-        }
-        crossfadeTo(targets)
+        if (musicPlayer == null) return
+        val targetVol = if (muted) 0f else targetVolumeFor(activeTrack, activeLayerIndex)
+        fadeVolumeTo(targetVol)
     }
 
     fun pauseMusic() {
-        musicPlayers.forEach { player ->
-            runCatching { if (player.isPlaying) player.pause() }
-        }
+        isPausedByLifecycle = true
+        runCatching { if (musicPlayer?.isPlaying == true) musicPlayer?.pause() }
     }
 
     fun resumeMusic() {
-        if (!isMusicRunning) return
-        musicPlayers.forEach { player ->
-            runCatching { if (!player.isPlaying) player.start() }
-        }
+        if (!isPausedByLifecycle) return
+        isPausedByLifecycle = false
+        runCatching { if (musicPlayer?.isPlaying == false) musicPlayer?.start() }
     }
 
-    fun stopMusic() {
+    fun stopMusic(onlyIfTrack: MusicTrack? = null) {
+        if (onlyIfTrack != null && activeTrack != onlyIfTrack) return
         fadeJob?.cancel()
-        stopAndReleaseMusicPlayers()
-        isMusicRunning = false
+        runCatching {
+            musicPlayer?.let {
+                if (it.isPlaying) it.stop()
+                it.release()
+            }
+        }
+        musicPlayer = null
+        activeTrack = null
+        currentVolume = 0f
+        isPausedByLifecycle = false
     }
 
     fun release() {
@@ -141,31 +156,25 @@ class AdaptiveAudioEngine(
         scope.cancel()
     }
 
-    private fun crossfadeTo(targetVolumes: FloatArray) {
+    private fun targetVolumeFor(track: MusicTrack?, layerIndex: Int): Float = when (track) {
+        MusicTrack.MENU -> MENU_VOLUME
+        MusicTrack.JAPAN -> LAYER_VOLUMES[layerIndex.coerceIn(0, LAYER_VOLUMES.lastIndex)]
+        null -> 0f
+    }
+
+    private fun fadeVolumeTo(targetVolume: Float) {
+        val player = musicPlayer ?: return
         fadeJob?.cancel()
-        val startVolumes = currentVolumes.copyOf()
+        val startVolume = currentVolume
         fadeJob = scope.launch {
             for (step in 1..FADE_STEPS) {
                 val fraction = step.toFloat() / FADE_STEPS.toFloat()
-                musicPlayers.forEachIndexed { index, player ->
-                    val vol = startVolumes[index] + (targetVolumes[index] - startVolumes[index]) * fraction
-                    currentVolumes[index] = vol
-                    runCatching { player.setVolume(vol, vol) }
-                }
+                val vol = startVolume + (targetVolume - startVolume) * fraction
+                currentVolume = vol
+                runCatching { player.setVolume(vol, vol) }
                 delay(FADE_STEP_DELAY_MS)
             }
         }
-    }
-
-    private fun stopAndReleaseMusicPlayers() {
-        musicPlayers.forEach { player ->
-            runCatching {
-                if (player.isPlaying) player.stop()
-                player.release()
-            }
-        }
-        musicPlayers.clear()
-        currentVolumes.fill(0f)
     }
 
     companion object {
@@ -176,6 +185,7 @@ class AdaptiveAudioEngine(
         private const val MAX_PITCH = 1.06f
         private const val FADE_STEPS = 16
         private const val FADE_STEP_DELAY_MS = 45L
-        private val LAYER_VOLUMES = floatArrayOf(0.55f, 0.45f, 0.50f)
+        private const val MENU_VOLUME = 0.42f
+        private val LAYER_VOLUMES = floatArrayOf(0.40f, 0.48f, 0.56f)
     }
 }

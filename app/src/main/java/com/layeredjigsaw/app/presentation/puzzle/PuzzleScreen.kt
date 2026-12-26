@@ -172,7 +172,7 @@ private fun PuzzleAudioLifecycleEffect(audioEngine: AdaptiveAudioEngine, activeL
         lifecycleOwner.lifecycle.addObserver(observer)
         onDispose {
             lifecycleOwner.lifecycle.removeObserver(observer)
-            audioEngine.stopMusic()
+            audioEngine.stopMusic(onlyIfTrack = com.layeredjigsaw.app.core.audio.MusicTrack.JAPAN)
         }
     }
 
