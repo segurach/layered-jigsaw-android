@@ -103,6 +103,10 @@
     <string name="tutorial_step3_desc">Double-tapez ou pincez pour zoomer sur les détails. Le cadenas épingle ou masque les contrôles en jeu.</string>
     <string name="tutorial_step4_title">4. Révélez le Mode Musée</string>
     <string name="tutorial_step4_desc">Une fois les 3 couches réunies, le tableau s’anime en plein écran et débloque la suite du carnet.</string>
+    <string name="tutorial_assists_title">Aides en jeu</string>
+    <string name="tutorial_assist_ghost_desc">Image fantôme : affiche brièvement la couche complète en transparence.</string>
+    <string name="tutorial_assist_aim_desc">Guide de visée : cadre et relie votre pièce active à sa case exacte.</string>
+    <string name="tutorial_assist_zoom_desc">Recentrer la vue : réinitialise le zoom sur l’ensemble du tableau.</string>
     <string name="tutorial_got_it">Compris, c’est parti !</string>
     <string name="puzzle_first_draw_hint">Touchez C1 ci-dessous pour piocher votre première pièce</string>
 </resources>

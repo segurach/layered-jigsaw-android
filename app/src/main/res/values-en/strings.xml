@@ -103,6 +103,10 @@
     <string name="tutorial_step3_desc">Double-tap or pinch to zoom into fine details. Use the lock icon to pin or auto-hide controls.</string>
     <string name="tutorial_step4_title">4. Unlock Museum Mode</string>
     <string name="tutorial_step4_desc">Complete all 3 layers to watch the living watercolor come alive and unlock the next stop.</string>
+    <string name="tutorial_assists_title">In-game assists</string>
+    <string name="tutorial_assist_ghost_desc">Ghost image: briefly previews the full active layer in transparency.</string>
+    <string name="tutorial_assist_aim_desc">Aim assist: frames and connects your active piece to its exact slot.</string>
+    <string name="tutorial_assist_zoom_desc">Reset view: instantly zooms back out to fit the whole painting.</string>
     <string name="tutorial_got_it">Got it, let’s play!</string>
     <string name="puzzle_first_draw_hint">Tap L1 below to draw your first piece</string>
 </resources>
