@@ -365,7 +365,7 @@ class PuzzleViewModel(
                 newlyUnlockedLevelIds = newlyUnlocked
             )
             sessionRepository.clearSession()
-            emitEvent(PuzzleEvent.NavigateToMuseum(levelId))
+            emitEvent(PuzzleEvent.NavigateToMuseum(levelId, rank))
         }
     }
 

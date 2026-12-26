@@ -82,6 +82,6 @@ sealed interface PuzzleEvent {
     data object LayerCompleted : PuzzleEvent
     data object ResetCameraView : PuzzleEvent
     data class FocusCameraOnPoint(val boardPoint: BoardPoint) : PuzzleEvent
-    data class NavigateToMuseum(val levelId: String) : PuzzleEvent
+    data class NavigateToMuseum(val levelId: String, val rank: DifficultyRank) : PuzzleEvent
     data object NavigateBack : PuzzleEvent
 }

@@ -2,6 +2,12 @@ package com.layeredjigsaw.app.presentation.museum
 
 import com.layeredjigsaw.app.domain.model.DifficultyRank
 
+data class MuseumMilestoneProgress(
+    val targetRank: DifficultyRank,
+    val completedCount: Int,
+    val requiredCount: Int
+)
+
 data class MuseumState(
     val isLoading: Boolean = true,
     val levelId: String = "",
@@ -10,6 +16,8 @@ data class MuseumState(
     val videoAssetPath: String? = null,
     val fallbackImageAsset: String = "",
     val themeColorHex: String = "#F9F7F2",
+    val achievedRank: DifficultyRank = DifficultyRank.BRONZE,
+    val milestoneProgress: MuseumMilestoneProgress? = null,
     val nextLevelId: String? = null
 )
 

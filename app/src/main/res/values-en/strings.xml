@@ -67,6 +67,13 @@
     <!-- Museum Mode -->
     <string name="museum_title">Museum Mode</string>
     <string name="museum_victory_badge">Memory restored</string>
+    <string name="museum_victory_badge_silver">Gallery Edition</string>
+    <string name="museum_victory_badge_gold">Gold Masterpiece</string>
+    <string name="museum_gold_wax_seal">GOLD · 8×8</string>
+    <string name="museum_fullscreen_enter">Pure fullscreen</string>
+    <string name="museum_fullscreen_exit">Exit fullscreen</string>
+    <string name="museum_milestone_silver">Hidden artwork: %1$d / %2$d in Silver</string>
+    <string name="museum_milestone_gold">Golden Souvenir: %1$d / %2$d in Gold</string>
     <string name="museum_toggle_caption">Show or hide caption</string>
     <string name="museum_pause_video">Pause video</string>
     <string name="museum_play_video">Play video</string>

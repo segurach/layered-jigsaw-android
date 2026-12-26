@@ -69,7 +69,7 @@ fun PuzzleScreen(
     layerLoader: AssetPuzzleLayerLoader,
     audioEngine: AdaptiveAudioEngine,
     onNavigateBack: () -> Unit,
-    onNavigateToMuseum: (String) -> Unit,
+    onNavigateToMuseum: (String, com.layeredjigsaw.app.domain.model.DifficultyRank) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -190,7 +190,7 @@ private fun PuzzleEventEffect(
     viewportProvider: () -> IntSize,
     insets: BoardViewportInsets,
     onNavigateBack: () -> Unit,
-    onNavigateToMuseum: (String) -> Unit
+    onNavigateToMuseum: (String, com.layeredjigsaw.app.domain.model.DifficultyRank) -> Unit
 ) {
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(viewModel) {
@@ -245,7 +245,7 @@ private fun PuzzleEventEffect(
                 is PuzzleEvent.NavigateToMuseum -> {
                     audioEngine.stopMusic()
                     audioEngine.playSfx(SoundEffect.VICTORY, varyPitch = false)
-                    onNavigateToMuseum(event.levelId)
+                    onNavigateToMuseum(event.levelId, event.rank)
                 }
                 PuzzleEvent.NavigateBack -> onNavigateBack()
             }

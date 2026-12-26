@@ -20,7 +20,8 @@ class MuseumViewModel(
     private val levelId: String,
     private val levelRepository: LevelRepository,
     private val progressRepository: ProgressRepository,
-    private val computeUnlockStatus: ComputeUnlockStatusUseCase
+    private val computeUnlockStatus: ComputeUnlockStatusUseCase,
+    private val completedRank: DifficultyRank? = null
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(MuseumState(isLoading = true, levelId = levelId))
@@ -70,6 +71,14 @@ class MuseumViewModel(
                     candidate.orderIndex > level.orderIndex && unlockedById[candidate.id] == true
                 }
 
+            val effectiveRank = completedRank ?: rankForStars(progressMap[level.id]?.bestStars ?: 1)
+            val milestone = computeMilestoneProgress(
+                levels = character.levels,
+                progressMap = progressMap,
+                unlockedById = unlockedById,
+                achievedRank = effectiveRank
+            )
+
             _state.value = MuseumState(
                 isLoading = false,
                 levelId = level.id,
@@ -78,24 +87,68 @@ class MuseumViewModel(
                 videoAssetPath = level.museumVideoAsset,
                 fallbackImageAsset = level.backLayerAsset,
                 themeColorHex = level.themeColorHex,
+                achievedRank = effectiveRank,
+                milestoneProgress = milestone,
                 nextLevelId = nextLevel?.id
             )
         }
     }
 
+    private fun rankForStars(stars: Int): DifficultyRank = when {
+        stars >= DifficultyRank.GOLD.stars -> DifficultyRank.GOLD
+        stars >= DifficultyRank.SILVER.stars -> DifficultyRank.SILVER
+        else -> DifficultyRank.BRONZE
+    }
+
+    private fun computeMilestoneProgress(
+        levels: List<com.layeredjigsaw.app.domain.model.LevelDefinition>,
+        progressMap: Map<String, com.layeredjigsaw.app.domain.model.LevelProgress>,
+        unlockedById: Map<String, Boolean>,
+        achievedRank: DifficultyRank
+    ): MuseumMilestoneProgress? = when (achievedRank) {
+        DifficultyRank.SILVER -> {
+            val hiddenLevel = levels.firstOrNull { it.orderIndex == HIDDEN_SILVER_ORDER }
+            if (hiddenLevel != null && unlockedById[hiddenLevel.id] != true) {
+                val eligible = levels.filter { it.orderIndex in 1..SILVER_REQUIRED_COUNT }
+                val done = eligible.count { (progressMap[it.id]?.bestStars ?: 0) >= DifficultyRank.SILVER.stars }
+                MuseumMilestoneProgress(DifficultyRank.SILVER, done, SILVER_REQUIRED_COUNT)
+            } else {
+                null
+            }
+        }
+        DifficultyRank.GOLD -> {
+            val bonusLevel = levels.firstOrNull { it.orderIndex == GOLDEN_BONUS_ORDER }
+            if (bonusLevel != null && unlockedById[bonusLevel.id] != true) {
+                val eligible = levels.filter { it.orderIndex in 1..GOLD_REQUIRED_COUNT }
+                val done = eligible.count { (progressMap[it.id]?.bestStars ?: 0) >= DifficultyRank.GOLD.stars }
+                MuseumMilestoneProgress(DifficultyRank.GOLD, done, GOLD_REQUIRED_COUNT)
+            } else {
+                null
+            }
+        }
+        DifficultyRank.BRONZE -> null
+    }
+
     companion object {
+        private const val HIDDEN_SILVER_ORDER = 5
+        private const val GOLDEN_BONUS_ORDER = 6
+        private const val SILVER_REQUIRED_COUNT = 4
+        private const val GOLD_REQUIRED_COUNT = 5
+
         fun factory(
             levelId: String,
             levelRepository: LevelRepository,
             progressRepository: ProgressRepository,
-            computeUnlockStatus: ComputeUnlockStatusUseCase
+            computeUnlockStatus: ComputeUnlockStatusUseCase,
+            completedRank: DifficultyRank? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = MuseumViewModel(
                 levelId = levelId,
                 levelRepository = levelRepository,
                 progressRepository = progressRepository,
-                computeUnlockStatus = computeUnlockStatus
+                computeUnlockStatus = computeUnlockStatus,
+                completedRank = completedRank
             ) as T
         }
     }

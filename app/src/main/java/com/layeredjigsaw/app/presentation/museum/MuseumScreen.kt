@@ -1,12 +1,19 @@
 package com.layeredjigsaw.app.presentation.museum
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +26,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,6 +44,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -52,6 +60,9 @@ import com.layeredjigsaw.app.domain.model.DifficultyRank
 
 private const val MUSEUM_VIDEO_ASPECT_RATIO = 9f / 16f
 private const val CAPTION_CARD_ALPHA = 0.90f
+private const val GOLD_FOIL_SWEEP_MS = 3_200
+private const val GOLD_FOIL_SPAN = 900f
+private val GoldFoilBright = Color(0xFFFFF0B8)
 
 @Composable
 fun MuseumScreen(
@@ -86,7 +97,6 @@ fun MuseumScreen(
             .fillMaxSize()
             .background(backgroundColor)
             .systemBarsPadding()
-            .padding(20.dp)
     ) {
         if (state.isLoading) {
             CircularProgressIndicator(
@@ -99,6 +109,7 @@ fun MuseumScreen(
                 onNextLevel = { viewModel.handleIntent(MuseumIntent.OpenNextLevel) },
                 onBackToGallery = { viewModel.handleIntent(MuseumIntent.BackToGallery) }
             )
+            MuseumCelebrationParticles(rank = state.achievedRank)
         }
     }
 }
@@ -107,39 +118,85 @@ fun MuseumScreen(
 private fun MuseumContent(state: MuseumState, onNextLevel: () -> Unit, onBackToGallery: () -> Unit) {
     var showCaption by remember { mutableStateOf(true) }
     var isMuted by remember { mutableStateOf(false) }
+    var pureFullscreen by remember { mutableStateOf(false) }
     val hasVideo = !state.videoAssetPath.isNullOrBlank()
+    val isGold = state.achievedRank == DifficultyRank.GOLD
 
     Column(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(if (pureFullscreen) 8.dp else 20.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(14.dp)
+        verticalArrangement = Arrangement.spacedBy(if (pureFullscreen) 0.dp else 12.dp)
     ) {
-        MuseumHeaderRow(
-            hasVideo = hasVideo,
-            isMuted = isMuted,
-            onToggleMute = { isMuted = !isMuted }
-        )
+        AnimatedVisibility(visible = !pureFullscreen) {
+            MuseumHeaderRow(
+                rank = state.achievedRank,
+                hasVideo = hasVideo,
+                isGold = isGold,
+                isMuted = isMuted,
+                onToggleMute = { isMuted = !isMuted },
+                onEnterFullscreen = { pureFullscreen = true }
+            )
+        }
 
         MuseumArtworkFrame(
             state = state,
             isMuted = isMuted,
-            showCaption = showCaption,
-            onToggleCaption = { showCaption = !showCaption },
+            showCaption = showCaption && !pureFullscreen,
+            pureFullscreen = pureFullscreen,
+            onTapArtwork = {
+                if (pureFullscreen) {
+                    pureFullscreen = false
+                } else {
+                    showCaption = !showCaption
+                }
+            },
             modifier = Modifier.weight(1f)
         )
 
-        MuseumActionButtons(
-            hasNextLevel = state.nextLevelId != null,
-            onBackToGallery = onBackToGallery,
-            onNextLevel = onNextLevel
-        )
+        AnimatedVisibility(visible = !pureFullscreen && state.milestoneProgress != null) {
+            state.milestoneProgress?.let { progress ->
+                MuseumMilestonePill(progress = progress)
+            }
+        }
+
+        AnimatedVisibility(visible = !pureFullscreen) {
+            MuseumActionButtons(
+                hasNextLevel = state.nextLevelId != null,
+                onBackToGallery = onBackToGallery,
+                onNextLevel = onNextLevel
+            )
+        }
     }
 }
 
 @Composable
-private fun MuseumHeaderRow(hasVideo: Boolean, isMuted: Boolean, onToggleMute: () -> Unit) {
+private fun MuseumHeaderRow(
+    rank: DifficultyRank,
+    hasVideo: Boolean,
+    isGold: Boolean,
+    isMuted: Boolean,
+    onToggleMute: () -> Unit,
+    onEnterFullscreen: () -> Unit
+) {
     Box(modifier = Modifier.fillMaxWidth()) {
-        MuseumVictoryBadge(modifier = Modifier.align(Alignment.Center))
+        if (isGold) {
+            IconButton(
+                onClick = onEnterFullscreen,
+                modifier = Modifier.align(Alignment.CenterStart)
+            ) {
+                Icon(
+                    painter = painterResource(id = R.drawable.ic_hud_fullscreen),
+                    contentDescription = stringResource(id = R.string.museum_fullscreen_enter),
+                    tint = MaterialTheme.colorScheme.onBackground
+                )
+            }
+        }
+        MuseumVictoryCeremonyBadge(
+            rank = rank,
+            modifier = Modifier.align(Alignment.Center)
+        )
         if (hasVideo) {
             IconButton(
                 onClick = onToggleMute,
@@ -164,10 +221,20 @@ private fun MuseumArtworkFrame(
     state: MuseumState,
     isMuted: Boolean,
     showCaption: Boolean,
-    onToggleCaption: () -> Unit,
+    pureFullscreen: Boolean,
+    onTapArtwork: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = LayeredJigsawTheme.extendedColors
+    val rank = state.achievedRank
+    val borderStroke = rememberRankFrameBorder(rank = rank)
+    val framePadding = when {
+        pureFullscreen -> 0.dp
+        rank == DifficultyRank.GOLD -> 5.dp
+        rank == DifficultyRank.SILVER -> 6.dp
+        else -> 0.dp
+    }
+
     Box(
         modifier = modifier.fillMaxWidth(),
         contentAlignment = Alignment.Center
@@ -176,13 +243,18 @@ private fun MuseumArtworkFrame(
             modifier = Modifier
                 .aspectRatio(MUSEUM_VIDEO_ASPECT_RATIO, matchHeightConstraintsFirst = true)
                 .clip(MaterialTheme.shapes.large)
-                .clickable(onClick = onToggleCaption),
+                .clickable(onClick = onTapArtwork),
             shape = MaterialTheme.shapes.large,
             color = extendedColors.paperCard,
-            border = BorderStroke(1.5.dp, MaterialTheme.colorScheme.outline),
-            shadowElevation = 8.dp
+            border = if (pureFullscreen) null else borderStroke,
+            shadowElevation = if (rank == DifficultyRank.GOLD) 12.dp else 8.dp
         ) {
-            Box(modifier = Modifier.fillMaxSize()) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(framePadding)
+                    .innerGalleryMatBorder(rank = rank, enabled = !pureFullscreen)
+            ) {
                 val videoPath = state.videoAssetPath
                 if (!videoPath.isNullOrBlank()) {
                     MuseumVideoPlayer(
@@ -195,6 +267,14 @@ private fun MuseumArtworkFrame(
                         assetPath = state.fallbackImageAsset,
                         contentDescription = state.levelTitle,
                         modifier = Modifier.fillMaxSize()
+                    )
+                }
+
+                if (rank == DifficultyRank.GOLD && !pureFullscreen) {
+                    MuseumGoldWaxSeal(
+                        modifier = Modifier
+                            .align(Alignment.TopEnd)
+                            .padding(10.dp)
                     )
                 }
 
@@ -217,6 +297,45 @@ private fun MuseumArtworkFrame(
 }
 
 @Composable
+private fun Modifier.innerGalleryMatBorder(rank: DifficultyRank, enabled: Boolean): Modifier {
+    if (!enabled || rank == DifficultyRank.BRONZE) return this
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    val tint = if (rank == DifficultyRank.GOLD) extendedColors.rankGold else extendedColors.rankSilver
+    return this
+        .clip(MaterialTheme.shapes.medium)
+        .border(width = 1.dp, color = tint.copy(alpha = 0.65f), shape = MaterialTheme.shapes.medium)
+}
+
+@Composable
+private fun rememberRankFrameBorder(rank: DifficultyRank): BorderStroke {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    if (rank != DifficultyRank.GOLD) {
+        val color = if (rank == DifficultyRank.SILVER) {
+            extendedColors.rankSilver
+        } else {
+            MaterialTheme.colorScheme.outline
+        }
+        return BorderStroke(if (rank == DifficultyRank.SILVER) 2.5.dp else 1.5.dp, color)
+    }
+    val transition = rememberInfiniteTransition(label = "gold_foil_frame")
+    val shift by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = GOLD_FOIL_SPAN,
+        animationSpec = infiniteRepeatable(
+            animation = tween(GOLD_FOIL_SWEEP_MS, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "gold_foil_shift"
+    )
+    val foilBrush = Brush.linearGradient(
+        colors = listOf(extendedColors.rankGold, GoldFoilBright, extendedColors.rankGold),
+        start = Offset(shift - GOLD_FOIL_SPAN / 2f, 0f),
+        end = Offset(shift, GOLD_FOIL_SPAN / 2f)
+    )
+    return BorderStroke(width = 3.5.dp, brush = foilBrush)
+}
+
+@Composable
 private fun MuseumActionButtons(hasNextLevel: Boolean, onBackToGallery: () -> Unit, onNextLevel: () -> Unit) {
     Row(
         modifier = Modifier.fillMaxWidth(),
@@ -235,35 +354,6 @@ private fun MuseumActionButtons(hasNextLevel: Boolean, onBackToGallery: () -> Un
             ) {
                 Text(text = stringResource(id = R.string.action_next_level))
             }
-        }
-    }
-}
-
-@Composable
-private fun MuseumVictoryBadge(modifier: Modifier = Modifier) {
-    val extendedColors = LayeredJigsawTheme.extendedColors
-    Surface(
-        modifier = modifier,
-        shape = MaterialTheme.shapes.small,
-        color = extendedColors.rankGoldContainer,
-        border = BorderStroke(1.dp, extendedColors.rankGold)
-    ) {
-        Row(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_star_filled),
-                contentDescription = null,
-                tint = Color.Unspecified,
-                modifier = Modifier.size(16.dp)
-            )
-            Text(
-                text = stringResource(id = R.string.museum_victory_badge),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurface
-            )
         }
     }
 }

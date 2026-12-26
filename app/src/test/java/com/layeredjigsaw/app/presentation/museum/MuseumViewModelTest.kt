@@ -68,6 +68,65 @@ class MuseumViewModelTest {
         }
     }
 
+    @Test
+    fun `resolves Gold achievedRank from completedRank and computes gold milestone progress`() =
+        runTest(testDispatcher) {
+            val viewModel = MuseumViewModel(
+                levelId = "japan_1",
+                levelRepository = FakeSixLevelJapanRepository(),
+                progressRepository = FakeProgressRepository(
+                    mapOf(
+                        "japan_1" to LevelProgress("japan_1", bestStars = 3),
+                        "japan_2" to LevelProgress("japan_2", bestStars = 3)
+                    )
+                ),
+                computeUnlockStatus = ComputeUnlockStatusUseCase(),
+                completedRank = DifficultyRank.GOLD
+            )
+            advanceUntilIdle()
+
+            val state = viewModel.state.value
+            assertThat(state.achievedRank).isEqualTo(DifficultyRank.GOLD)
+            assertThat(state.milestoneProgress).isEqualTo(
+                MuseumMilestoneProgress(
+                    targetRank = DifficultyRank.GOLD,
+                    completedCount = 2,
+                    requiredCount = 5
+                )
+            )
+        }
+
+    private class FakeSixLevelJapanRepository : LevelRepository {
+        override suspend fun loadCharacters(): List<CharacterDefinition> = listOf(
+            CharacterDefinition(
+                id = "japan",
+                name = "Voyage au Japon",
+                subtitle = "",
+                portraitAsset = "",
+                isAvailable = true,
+                levels = (1..6).map { idx ->
+                    LevelDefinition(
+                        id = "japan_$idx",
+                        characterId = "japan",
+                        orderIndex = idx,
+                        title = "Japan $idx",
+                        narrativeText = "",
+                        themeColorHex = "#F9F7F2",
+                        uiColorHex = "#3F3F3F",
+                        backLayerAsset = "",
+                        middleLayerAsset = "",
+                        frontLayerAsset = "",
+                        museumVideoAsset = null,
+                        musicBackAsset = null,
+                        musicMiddleAsset = null,
+                        musicFrontAsset = null,
+                        isSecret = idx >= 5
+                    )
+                }
+            )
+        )
+    }
+
     private class FakeLevelRepository : LevelRepository {
         override suspend fun loadCharacters(): List<CharacterDefinition> = listOf(
             CharacterDefinition(

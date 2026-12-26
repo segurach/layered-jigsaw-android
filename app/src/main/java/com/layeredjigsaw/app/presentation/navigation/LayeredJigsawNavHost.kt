@@ -38,7 +38,7 @@ import kotlinx.coroutines.launch
 private const val ROUTE_CHARACTERS = "characters"
 private const val ROUTE_GALLERY = "gallery/{characterId}"
 private const val ROUTE_PUZZLE = "puzzle/{levelId}/{rank}"
-private const val ROUTE_MUSEUM = "museum/{levelId}"
+private const val ROUTE_MUSEUM = "museum/{levelId}?rank={rank}"
 private const val ROUTE_DIAGNOSTIC = "diagnostic"
 private const val ARG_CHARACTER_ID = "characterId"
 private const val ARG_LEVEL_ID = "levelId"
@@ -164,8 +164,8 @@ private fun NavGraphBuilder.puzzleRoute(appContainer: AppContainer, navControlle
             layerLoader = appContainer.puzzleLayerLoader,
             audioEngine = appContainer.audioEngine,
             onNavigateBack = { navController.popBackStack() },
-            onNavigateToMuseum = { completedLevelId ->
-                navController.navigate("museum/$completedLevelId") {
+            onNavigateToMuseum = { completedLevelId, completedRank ->
+                navController.navigate("museum/$completedLevelId?rank=${completedRank.name}") {
                     popUpTo(ROUTE_PUZZLE) { inclusive = true }
                 }
             }
@@ -176,18 +176,27 @@ private fun NavGraphBuilder.puzzleRoute(appContainer: AppContainer, navControlle
 private fun NavGraphBuilder.museumRoute(appContainer: AppContainer, navController: NavHostController) {
     composable(
         route = ROUTE_MUSEUM,
-        arguments = listOf(navArgument(ARG_LEVEL_ID) { type = NavType.StringType })
+        arguments = listOf(
+            navArgument(ARG_LEVEL_ID) { type = NavType.StringType },
+            navArgument(ARG_RANK) {
+                type = NavType.StringType
+                defaultValue = ""
+            }
+        )
     ) { backStackEntry ->
         LaunchedEffect(appContainer.audioEngine) {
             appContainer.audioEngine.stopMusic()
         }
         val levelId = backStackEntry.arguments?.getString(ARG_LEVEL_ID).orEmpty()
+        val rankArg = backStackEntry.arguments?.getString(ARG_RANK).orEmpty()
+        val completedRank = DifficultyRank.entries.firstOrNull { it.name == rankArg }
         val viewModel: MuseumViewModel = viewModel(
             factory = MuseumViewModel.factory(
                 levelId = levelId,
                 levelRepository = appContainer.levelRepository,
                 progressRepository = appContainer.progressRepository,
-                computeUnlockStatus = appContainer.computeUnlockStatusUseCase
+                computeUnlockStatus = appContainer.computeUnlockStatusUseCase,
+                completedRank = completedRank
             )
         )
         MuseumScreen(

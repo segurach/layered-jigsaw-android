@@ -101,7 +101,7 @@ class PuzzleViewModelTest {
                     if (event is PuzzleEvent.NavigateToMuseum) break
                 }
 
-                assertThat(received).contains(PuzzleEvent.NavigateToMuseum("artist_1"))
+                assertThat(received).contains(PuzzleEvent.NavigateToMuseum("artist_1", DifficultyRank.BRONZE))
                 assertThat(progressRepo.recordedLevelId).isEqualTo("artist_1")
                 assertThat(progressRepo.recordedRank).isEqualTo(DifficultyRank.BRONZE)
                 assertThat(progressRepo.recordedNewlyUnlocked).containsExactly("artist_2")

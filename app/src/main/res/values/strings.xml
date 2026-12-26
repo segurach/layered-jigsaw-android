@@ -67,6 +67,13 @@
     <!-- Mode Musée -->
     <string name="museum_title">Mode Musée</string>
     <string name="museum_victory_badge">Souvenir restauré</string>
+    <string name="museum_victory_badge_silver">Édition Galerie</string>
+    <string name="museum_victory_badge_gold">Chef-d’œuvre Or</string>
+    <string name="museum_gold_wax_seal">OR · 8×8</string>
+    <string name="museum_fullscreen_enter">Plein écran pur</string>
+    <string name="museum_fullscreen_exit">Quitter le plein écran</string>
+    <string name="museum_milestone_silver">Tableau caché : %1$d / %2$d en Argent</string>
+    <string name="museum_milestone_gold">Souvenir d’Or : %1$d / %2$d en Or</string>
     <string name="museum_toggle_caption">Afficher ou masquer la légende</string>
     <string name="museum_pause_video">Mettre la vidéo en pause</string>
     <string name="museum_play_video">Lire la vidéo</string>
