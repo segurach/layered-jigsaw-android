@@ -67,4 +67,21 @@ class CameraTransformStateTest {
         assertThat(camera.scale).isEqualTo(2f)
         assertThat(camera.screenToBoard(Offset(400f, 300f))).isEqualTo(BoardPoint(200f, 150f))
     }
+
+    @Test
+    fun `applyPan keeps at least part of the board inside the viewport`() {
+        val camera = CameraTransformState()
+        camera.fitBoard(
+            viewportWidth = 1000f,
+            viewportHeight = 1000f,
+            boardWidth = 500f,
+            boardHeight = 500f,
+            paddingRatio = 0f
+        )
+
+        camera.applyPan(Offset(5_000f, -5_000f))
+
+        assertThat(camera.offset.x).isLessThan(1_000f)
+        assertThat(camera.offset.y).isGreaterThan(-1_000f)
+    }
 }

@@ -1,7 +1,13 @@
 package com.layeredjigsaw.app.presentation.puzzle
 
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +20,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -30,10 +37,15 @@ import com.layeredjigsaw.app.domain.model.LayerBoardState
 import com.layeredjigsaw.app.domain.model.LayerId
 import com.layeredjigsaw.app.domain.model.PuzzlePiece
 
+private val TransparentPreviewBacking = Color(0x283F3F3F)
+private const val AIM_PULSE_DURATION_MS = 550
+private const val AIM_PULSE_MIN_ALPHA = 0.55f
+
 @Composable
 fun DeckRail(
     puzzle: GeneratedPuzzle,
     layerBitmaps: Map<LayerId, ImageBitmap>,
+    highlightActiveDeck: Boolean,
     onDrawPiece: (LayerId) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -49,6 +61,7 @@ fun DeckRail(
                 layerState = layerState,
                 bitmap = layerBitmaps[layerId],
                 isActive = isActive,
+                isAimHighlighted = isActive && highlightActiveDeck,
                 onClick = { onDrawPiece(layerId) }
             )
         }
@@ -56,23 +69,21 @@ fun DeckRail(
 }
 
 @Composable
-private fun DeckCard(layerState: LayerBoardState, bitmap: ImageBitmap?, isActive: Boolean, onClick: () -> Unit) {
-    val extendedColors = LayeredJigsawTheme.extendedColors
+private fun DeckCard(
+    layerState: LayerBoardState,
+    bitmap: ImageBitmap?,
+    isActive: Boolean,
+    isAimHighlighted: Boolean,
+    onClick: () -> Unit
+) {
     val remainingCount = layerState.deckPieceIds.size
+    val totalCount = layerState.pieces.size
     val nextPiece = layerState.deckPieceIds.firstOrNull()?.let { id ->
         layerState.pieces.firstOrNull { it.id == id }
     }
-
-    val containerColor = when {
-        layerState.isCompleted -> extendedColors.successContainer
-        isActive -> extendedColors.paperCard
-        else -> extendedColors.paperIvory
-    }
-    val borderColor = when {
-        layerState.isCompleted -> extendedColors.success
-        isActive -> extendedColors.rankGold
-        else -> MaterialTheme.colorScheme.outline
-    }
+    val pulseAlpha = rememberDeckPulseAlpha(isAimHighlighted)
+    val style = resolveDeckCardStyle(layerState.isCompleted, isActive, isAimHighlighted, pulseAlpha)
+    val countLabel = if (isActive && totalCount > 0) "$remainingCount/$totalCount" else remainingCount.toString()
 
     Surface(
         modifier = Modifier
@@ -80,8 +91,8 @@ private fun DeckCard(layerState: LayerBoardState, bitmap: ImageBitmap?, isActive
             .clip(MaterialTheme.shapes.medium)
             .clickable(enabled = isActive && remainingCount > 0, onClick = onClick),
         shape = MaterialTheme.shapes.medium,
-        color = containerColor,
-        border = BorderStroke(width = if (isActive) 2.dp else 1.dp, color = borderColor),
+        color = style.containerColor,
+        border = BorderStroke(width = style.borderWidth, color = style.borderColor),
         shadowElevation = if (isActive) 4.dp else 0.dp
     ) {
         Column(
@@ -92,16 +103,59 @@ private fun DeckCard(layerState: LayerBoardState, bitmap: ImageBitmap?, isActive
             DeckCardPreview(
                 isCompleted = layerState.isCompleted,
                 isActive = isActive,
+                isTransparentLayer = layerState.layer != LayerId.BACK,
                 bitmap = bitmap,
                 nextPiece = nextPiece,
                 gridSize = layerState.gridSize
             )
             Text(
-                text = remainingCount.toString(),
-                style = MaterialTheme.typography.labelMedium,
+                text = countLabel,
+                style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurface
             )
         }
+    }
+}
+
+private data class DeckCardStyle(
+    val containerColor: Color,
+    val borderColor: Color,
+    val borderWidth: androidx.compose.ui.unit.Dp
+)
+
+@Composable
+private fun rememberDeckPulseAlpha(isAimHighlighted: Boolean): Float {
+    if (!isAimHighlighted) return 1f
+    val transition = rememberInfiniteTransition(label = "deck_aim_pulse")
+    val value by transition.animateFloat(
+        initialValue = AIM_PULSE_MIN_ALPHA,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(AIM_PULSE_DURATION_MS),
+            repeatMode = RepeatMode.Reverse
+        ),
+        label = "deck_aim_alpha"
+    )
+    return value
+}
+
+@Composable
+private fun resolveDeckCardStyle(
+    isCompleted: Boolean,
+    isActive: Boolean,
+    isAimHighlighted: Boolean,
+    pulseAlpha: Float
+): DeckCardStyle {
+    val extendedColors = LayeredJigsawTheme.extendedColors
+    return when {
+        isCompleted -> DeckCardStyle(extendedColors.successContainer, extendedColors.success, 1.dp)
+        isAimHighlighted -> DeckCardStyle(
+            extendedColors.rankGoldContainer.copy(alpha = pulseAlpha),
+            extendedColors.rankGold,
+            3.dp
+        )
+        isActive -> DeckCardStyle(extendedColors.paperCard, extendedColors.rankGold, 2.dp)
+        else -> DeckCardStyle(extendedColors.paperIvory, MaterialTheme.colorScheme.outline, 1.dp)
     }
 }
 
@@ -109,12 +163,16 @@ private fun DeckCard(layerState: LayerBoardState, bitmap: ImageBitmap?, isActive
 private fun DeckCardPreview(
     isCompleted: Boolean,
     isActive: Boolean,
+    isTransparentLayer: Boolean,
     bitmap: ImageBitmap?,
     nextPiece: PuzzlePiece?,
     gridSize: Int
 ) {
     Box(
-        modifier = Modifier.size(48.dp),
+        modifier = Modifier
+            .size(48.dp)
+            .clip(MaterialTheme.shapes.extraSmall)
+            .background(if (isActive && isTransparentLayer) TransparentPreviewBacking else Color.Transparent),
         contentAlignment = Alignment.Center
     ) {
         when {

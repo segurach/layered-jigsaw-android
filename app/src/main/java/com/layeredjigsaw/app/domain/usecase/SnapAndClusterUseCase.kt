@@ -25,6 +25,30 @@ data class DropResult(
 
 class SnapAndClusterUseCase {
 
+    /**
+     * Draws a piece from the deck onto the sorting mat without auto-snapping it onto the board,
+     * so players always place pieces intentionally.
+     */
+    fun drawFromDeckToMat(layer: LayerBoardState, pieceId: String, spawnPosition: BoardPoint): LayerBoardState {
+        if (layer.pieces.none { it.id == pieceId && it.location == PieceLocation.IN_DECK }) {
+            return layer
+        }
+        val updatedPieces = layer.pieces.map { piece ->
+            if (piece.id == pieceId) {
+                piece.copy(
+                    currentPosition = spawnPosition,
+                    location = PieceLocation.ON_BOARD
+                )
+            } else {
+                piece
+            }
+        }
+        return layer.copy(
+            pieces = updatedPieces,
+            deckPieceIds = layer.deckPieceIds.filterNot { it == pieceId }
+        )
+    }
+
     fun placeFromDeck(
         layer: LayerBoardState,
         pieceId: String,
@@ -245,11 +269,20 @@ class SnapAndClusterUseCase {
         const val SILVER_SNAP_THRESHOLD_RATIO = 0.20f
         const val GOLD_SNAP_THRESHOLD_RATIO = 0.15f
         const val DEFAULT_CLUSTER_THRESHOLD_RATIO = 0.10f
+        const val BRONZE_CLUSTER_THRESHOLD_RATIO = 0.24f
+        const val SILVER_CLUSTER_THRESHOLD_RATIO = 0.20f
+        const val GOLD_CLUSTER_THRESHOLD_RATIO = 0.18f
 
         fun snapThresholdRatioFor(rank: com.layeredjigsaw.app.domain.model.DifficultyRank): Float = when (rank) {
             com.layeredjigsaw.app.domain.model.DifficultyRank.BRONZE -> DEFAULT_SNAP_THRESHOLD_RATIO
             com.layeredjigsaw.app.domain.model.DifficultyRank.SILVER -> SILVER_SNAP_THRESHOLD_RATIO
             com.layeredjigsaw.app.domain.model.DifficultyRank.GOLD -> GOLD_SNAP_THRESHOLD_RATIO
+        }
+
+        fun clusterThresholdRatioFor(rank: com.layeredjigsaw.app.domain.model.DifficultyRank): Float = when (rank) {
+            com.layeredjigsaw.app.domain.model.DifficultyRank.BRONZE -> BRONZE_CLUSTER_THRESHOLD_RATIO
+            com.layeredjigsaw.app.domain.model.DifficultyRank.SILVER -> SILVER_CLUSTER_THRESHOLD_RATIO
+            com.layeredjigsaw.app.domain.model.DifficultyRank.GOLD -> GOLD_CLUSTER_THRESHOLD_RATIO
         }
     }
 }

@@ -16,6 +16,10 @@ class CameraTransformState(
     private var minScale: Float = DEFAULT_MIN_SCALE
     private var maxScale: Float = DEFAULT_MAX_SCALE
     private var baseFitScale: Float = 1f
+    private var lastViewportWidth: Float = 0f
+    private var lastViewportHeight: Float = 0f
+    private var lastBoardWidth: Float = 0f
+    private var lastBoardHeight: Float = 0f
 
     var scale by mutableFloatStateOf(initialScale.coerceIn(DEFAULT_MIN_SCALE, DEFAULT_MAX_SCALE))
         private set
@@ -38,7 +42,7 @@ class CameraTransformState(
     )
 
     fun applyPan(panDelta: Offset) {
-        offset += panDelta
+        offset = clampOffset(offset + panDelta, scale)
     }
 
     fun applyPanAndZoom(centroid: Offset, panDelta: Offset, zoomFactor: Float) {
@@ -47,7 +51,7 @@ class CameraTransformState(
         val scaleRatio = newScale / oldScale
         val adjustedOffset = centroid - (centroid - offset) * scaleRatio + panDelta
         scale = newScale
-        offset = adjustedOffset
+        offset = clampOffset(adjustedOffset, newScale)
     }
 
     fun fitBoard(
@@ -61,6 +65,11 @@ class CameraTransformState(
         val hasValidViewport = viewportWidth > 0f && viewportHeight > 0f
         val hasValidBoard = boardWidth > 0f && boardHeight > 0f
         if (!hasValidViewport || !hasValidBoard) return
+
+        lastViewportWidth = viewportWidth
+        lastViewportHeight = viewportHeight
+        lastBoardWidth = boardWidth
+        lastBoardHeight = boardHeight
 
         val usableW = viewportWidth * (1f - paddingRatio)
         val usableH = viewportHeight * (1f - paddingRatio)
@@ -86,9 +95,26 @@ class CameraTransformState(
     ) {
         val clampedScale = targetScale.coerceIn(minScale, maxScale)
         scale = clampedScale
-        offset = Offset(
+        val rawOffset = Offset(
             x = viewportWidth / 2f - boardPoint.x * clampedScale,
             y = viewportHeight / 2f - boardPoint.y * clampedScale
+        )
+        offset = clampOffset(rawOffset, clampedScale)
+    }
+
+    private fun clampOffset(candidate: Offset, targetScale: Float): Offset {
+        if (lastViewportWidth <= 0f || lastBoardWidth <= 0f) return candidate
+        val scaledW = lastBoardWidth * targetScale
+        val scaledH = lastBoardHeight * targetScale
+        val minVisibleX = (scaledW * MIN_VISIBLE_BOARD_FRACTION).coerceAtMost(lastViewportWidth * MAX_ANCHOR_RATIO)
+        val minVisibleY = (scaledH * MIN_VISIBLE_BOARD_FRACTION).coerceAtMost(lastViewportHeight * MAX_ANCHOR_RATIO)
+        val minX = minVisibleX - scaledW
+        val maxX = lastViewportWidth - minVisibleX
+        val minY = minVisibleY - scaledH
+        val maxY = lastViewportHeight - minVisibleY
+        return Offset(
+            x = candidate.x.coerceIn(minOf(minX, maxX), maxOf(minX, maxX)),
+            y = candidate.y.coerceIn(minOf(minY, maxY), maxOf(minY, maxY))
         )
     }
 
@@ -119,5 +145,7 @@ class CameraTransformState(
         private const val SILVER_AUTO_ZOOM_MULTIPLIER = 1.85f
         private const val GOLD_AUTO_ZOOM_MULTIPLIER = 2.6f
         private const val DEFAULT_FIT_PADDING_RATIO = 0.16f
+        private const val MIN_VISIBLE_BOARD_FRACTION = 0.25f
+        private const val MAX_ANCHOR_RATIO = 0.35f
     }
 }

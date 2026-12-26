@@ -130,4 +130,27 @@ class SnapAndClusterUseCaseTest {
         assertThat(snapAndCluster.isClusterInsideBoard(insideLayer, p00.id, 300f, 300f)).isTrue()
         assertThat(snapAndCluster.isClusterInsideBoard(outsideLayer, p00.id, 300f, 300f)).isFalse()
     }
+
+    @Test
+    fun `drawFromDeckToMat never auto-snaps even when spawned directly on target`() {
+        val layer = backLayer3x3()
+        val p00 = layer.pieces.first { it.coord == GridCoord(0, 0) }
+
+        val updated = snapAndCluster.drawFromDeckToMat(layer, p00.id, p00.targetPosition)
+
+        val drawn = updated.pieces.first { it.id == p00.id }
+        assertThat(drawn.location).isEqualTo(PieceLocation.ON_BOARD)
+        assertThat(updated.deckPieceIds).doesNotContain(p00.id)
+    }
+
+    @Test
+    fun `clusterThresholdRatioFor scales cleanly across Bronze Silver and Gold`() {
+        val bronze = SnapAndClusterUseCase.clusterThresholdRatioFor(DifficultyRank.BRONZE)
+        val silver = SnapAndClusterUseCase.clusterThresholdRatioFor(DifficultyRank.SILVER)
+        val gold = SnapAndClusterUseCase.clusterThresholdRatioFor(DifficultyRank.GOLD)
+
+        assertThat(bronze).isGreaterThan(silver)
+        assertThat(silver).isGreaterThan(gold)
+        assertThat(gold).isGreaterThan(SnapAndClusterUseCase.DEFAULT_CLUSTER_THRESHOLD_RATIO)
+    }
 }

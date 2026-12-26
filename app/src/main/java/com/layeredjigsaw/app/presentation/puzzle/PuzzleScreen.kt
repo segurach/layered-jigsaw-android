@@ -1,9 +1,15 @@
 package com.layeredjigsaw.app.presentation.puzzle
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
@@ -24,6 +30,7 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -202,6 +209,18 @@ private fun PuzzleEventEffect(
                         )
                     }
                 }
+                is PuzzleEvent.FocusCameraOnPoint -> {
+                    val viewport = viewportProvider()
+                    val current = stateProvider()
+                    if (viewport.width > 0 && viewport.height > 0) {
+                        camera.focusOnBoardPoint(
+                            viewportWidth = viewport.width.toFloat(),
+                            viewportHeight = viewport.height.toFloat(),
+                            boardPoint = event.boardPoint,
+                            gridSize = current.rank.gridSize
+                        )
+                    }
+                }
                 is PuzzleEvent.NavigateToMuseum -> {
                     audioEngine.stopMusic()
                     audioEngine.playSfx(SoundEffect.VICTORY, varyPitch = false)
@@ -238,21 +257,18 @@ private fun PuzzleActiveStage(
             onEndDragCluster = { onIntent(PuzzleIntent.EndDragCluster) }
         )
 
-        PuzzleTopHud(
-            levelTitle = state.level?.title.orEmpty(),
+        PuzzleHudOverlays(
+            state = state,
             activeLayerIndex = puzzle.activeLayer.index,
-            hudLocked = state.hudLocked,
-            onBack = { onIntent(PuzzleIntent.NavigateBack) },
-            onToggleLock = { onIntent(PuzzleIntent.ToggleHudLock) },
-            onRequestRetry = { onIntent(PuzzleIntent.RequestRetry) },
-            modifier = Modifier
-                .align(Alignment.TopCenter)
-                .statusBarsPadding()
+            audioEngine = audioEngine,
+            onIntent = onIntent,
+            modifier = Modifier.fillMaxSize()
         )
 
         DeckRail(
             puzzle = puzzle,
             layerBitmaps = layerBitmaps,
+            highlightActiveDeck = state.aimHighlightDeck,
             onDrawPiece = { layerId ->
                 audioEngine.playSfx(SoundEffect.GRAB)
                 val screenPoint = Offset(
@@ -263,23 +279,83 @@ private fun PuzzleActiveStage(
             },
             modifier = Modifier.align(Alignment.CenterEnd)
         )
+    }
+}
 
-        PuzzleAssistBar(
-            state = state,
-            onTriggerGhost = {
-                audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
-                onIntent(PuzzleIntent.TriggerGhost)
-            },
-            onTriggerAim = {
-                audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
-                onIntent(PuzzleIntent.TriggerAim)
-            },
-            onResetView = {
-                audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
-                onIntent(PuzzleIntent.ResetCameraView)
-            },
-            modifier = Modifier.align(Alignment.BottomCenter)
+@Composable
+private fun PuzzleHudOverlays(
+    state: PuzzleState,
+    activeLayerIndex: Int,
+    audioEngine: AdaptiveAudioEngine,
+    onIntent: (PuzzleIntent) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val hudShown = state.hudLocked || state.hudVisible
+    Box(modifier = modifier) {
+        AnimatedVisibility(
+            visible = hudShown,
+            enter = fadeIn() + slideInVertically { -it },
+            exit = fadeOut() + slideOutVertically { -it },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+        ) {
+            PuzzleTopHud(
+                levelTitle = state.level?.title.orEmpty(),
+                activeLayerIndex = activeLayerIndex,
+                hudLocked = state.hudLocked,
+                onBack = { onIntent(PuzzleIntent.NavigateBack) },
+                onToggleLock = { onIntent(PuzzleIntent.ToggleHudLock) },
+                onRequestRetry = { onIntent(PuzzleIntent.RequestRetry) }
+            )
+        }
+
+        AnimatedVisibility(
+            visible = !hudShown,
+            enter = fadeIn() + slideInVertically { -it / 2 },
+            exit = fadeOut() + slideOutVertically { -it / 2 },
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+        ) {
+            PuzzleHudRevealPill(
+                onShowHud = {
+                    audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
+                    onIntent(PuzzleIntent.SetHudVisible(true))
+                }
+            )
+        }
+
+        PuzzleLayerRevealBanner(
+            revealedLayer = state.revealedLayerBanner,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = 76.dp)
         )
+
+        AnimatedVisibility(
+            visible = hudShown,
+            enter = fadeIn() + slideInVertically { it },
+            exit = fadeOut() + slideOutVertically { it },
+            modifier = Modifier.align(Alignment.BottomCenter)
+        ) {
+            PuzzleAssistBar(
+                state = state,
+                onTriggerGhost = {
+                    audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
+                    onIntent(PuzzleIntent.TriggerGhost)
+                },
+                onTriggerAim = {
+                    audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
+                    onIntent(PuzzleIntent.TriggerAim)
+                },
+                onResetView = {
+                    audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
+                    onIntent(PuzzleIntent.ResetCameraView)
+                }
+            )
+        }
     }
 }
 

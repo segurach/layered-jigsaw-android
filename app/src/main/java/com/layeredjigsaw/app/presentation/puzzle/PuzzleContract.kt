@@ -32,8 +32,11 @@ data class PuzzleState(
     val ghostCharges: Int = DEFAULT_ASSIST_CHARGES,
     val aimActive: Boolean = false,
     val aimPieceId: String? = null,
+    val aimHighlightDeck: Boolean = false,
     val aimCharges: Int = DEFAULT_ASSIST_CHARGES,
     val hudLocked: Boolean = false,
+    val hudVisible: Boolean = true,
+    val revealedLayerBanner: LayerId? = null,
     val showRetryDialog: Boolean = false,
     val snapBursts: List<SnapBurst> = emptyList(),
     val rejectionBounces: List<RejectionBounce> = emptyList()
@@ -63,6 +66,7 @@ sealed interface PuzzleIntent {
     data object TriggerAim : PuzzleIntent
     data object ResetCameraView : PuzzleIntent
     data object ToggleHudLock : PuzzleIntent
+    data class SetHudVisible(val visible: Boolean) : PuzzleIntent
     data object RequestRetry : PuzzleIntent
     data object DismissRetry : PuzzleIntent
     data object ConfirmRetry : PuzzleIntent
@@ -75,6 +79,7 @@ sealed interface PuzzleEvent {
     data object HapticReject : PuzzleEvent
     data object LayerCompleted : PuzzleEvent
     data object ResetCameraView : PuzzleEvent
+    data class FocusCameraOnPoint(val boardPoint: BoardPoint) : PuzzleEvent
     data class NavigateToMuseum(val levelId: String) : PuzzleEvent
     data object NavigateBack : PuzzleEvent
 }

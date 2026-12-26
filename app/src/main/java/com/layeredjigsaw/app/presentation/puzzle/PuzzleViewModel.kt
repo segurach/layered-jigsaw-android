@@ -65,6 +65,8 @@ class PuzzleViewModel(
     private var autoSaveJob: Job? = null
     private var ghostTimerJob: Job? = null
     private var aimTimerJob: Job? = null
+    private var layerBannerTimerJob: Job? = null
+    private var hudAutoHideJob: Job? = null
     private var nextBurstId = 1L
 
     init {
@@ -82,14 +84,28 @@ class PuzzleViewModel(
             is PuzzleIntent.StartDragCluster -> onStartDragCluster(intent.clusterId)
             is PuzzleIntent.MoveDraggedCluster -> onMoveDraggedCluster(intent.delta)
             PuzzleIntent.EndDragCluster -> onEndDragCluster()
+            else -> handleHudOrSessionIntent(intent)
+        }
+    }
+
+    private fun handleHudOrSessionIntent(intent: PuzzleIntent) {
+        when (intent) {
             PuzzleIntent.TriggerGhost -> onTriggerGhost()
             PuzzleIntent.TriggerAim -> onTriggerAim()
-            PuzzleIntent.ResetCameraView -> emitEvent(PuzzleEvent.ResetCameraView)
-            PuzzleIntent.ToggleHudLock -> _state.update { it.copy(hudLocked = !it.hudLocked) }
-            PuzzleIntent.RequestRetry -> _state.update { it.copy(showRetryDialog = true) }
+            PuzzleIntent.ResetCameraView -> {
+                emitEvent(PuzzleEvent.ResetCameraView)
+                revealHudTemporarily()
+            }
+            PuzzleIntent.ToggleHudLock -> onToggleHudLock()
+            is PuzzleIntent.SetHudVisible -> onSetHudVisible(intent.visible)
+            PuzzleIntent.RequestRetry -> {
+                hudAutoHideJob?.cancel()
+                _state.update { it.copy(showRetryDialog = true, hudVisible = true) }
+            }
             PuzzleIntent.DismissRetry -> _state.update { it.copy(showRetryDialog = false) }
             PuzzleIntent.ConfirmRetry -> onConfirmRetry()
             PuzzleIntent.NavigateBack -> emitEvent(PuzzleEvent.NavigateBack)
+            else -> Unit
         }
     }
 
@@ -143,14 +159,27 @@ class PuzzleViewModel(
         val activeLayerState = currentPuzzle?.takeIf { layer == it.activeLayer }?.layers?.get(layer)
         val nextPieceId = activeLayerState?.deckPieceIds?.firstOrNull()
         if (currentPuzzle != null && activeLayerState != null && nextPieceId != null) {
-            _state.update { it.copy(lastTouchedPieceId = nextPieceId) }
-            val dropResult = useCases.snapAndCluster.placeFromDeck(
+            val spawnPos = PuzzleSpawnHelper.nextCascadeSpawn(
+                basePoint = dropPosition,
+                activeLayer = activeLayerState,
+                drawIndex = PuzzleSpawnHelper.countOnBoardPieces(activeLayerState)
+            )
+            val updatedLayer = useCases.snapAndCluster.drawFromDeckToMat(
                 layer = activeLayerState,
                 pieceId = nextPieceId,
-                dropPosition = dropPosition,
-                snapThresholdRatio = SnapAndClusterUseCase.snapThresholdRatioFor(rank)
+                spawnPosition = spawnPos
             )
-            applyDropResult(currentPuzzle, dropResult)
+            val updatedLayers = currentPuzzle.layers.toMutableMap().apply { put(updatedLayer.layer, updatedLayer) }
+            _state.update { state ->
+                val isAimedDeckPiece = state.aimPieceId == nextPieceId
+                state.copy(
+                    puzzle = currentPuzzle.copy(layers = updatedLayers),
+                    lastTouchedPieceId = nextPieceId,
+                    aimHighlightDeck = if (isAimedDeckPiece) false else state.aimHighlightDeck
+                )
+            }
+            revealHudTemporarily()
+            scheduleAutoSave()
         }
     }
 
@@ -162,10 +191,12 @@ class PuzzleViewModel(
         val touchedPiece = clusterPieces.firstOrNull()
         if (touchedPiece != null) {
             dragStartPositions = clusterPieces.associate { it.id to it.currentPosition }
+            hudAutoHideJob?.cancel()
             _state.update {
                 it.copy(
                     draggedClusterId = clusterId,
-                    lastTouchedPieceId = touchedPiece.id
+                    lastTouchedPieceId = touchedPiece.id,
+                    hudVisible = if (it.hudLocked) true else false
                 )
             }
         }
@@ -197,7 +228,8 @@ class PuzzleViewModel(
         val dropResult = useCases.snapAndCluster.dropCluster(
             layer = activeLayer,
             clusterId = clusterId,
-            snapThresholdRatio = snapRatio
+            snapThresholdRatio = snapRatio,
+            clusterThresholdRatio = SnapAndClusterUseCase.clusterThresholdRatioFor(rank)
         )
         val shouldReject = !dropResult.snappedToTarget &&
             dropResult.mergedClusterIds.isEmpty() &&
@@ -277,6 +309,7 @@ class PuzzleViewModel(
                 puzzle = validation.puzzle,
                 aimActive = if (aimResolved) false else state.aimActive,
                 aimPieceId = if (aimResolved) null else state.aimPieceId,
+                aimHighlightDeck = if (aimResolved) false else state.aimHighlightDeck,
                 snapBursts = (state.snapBursts + newBursts).takeLast(MAX_ACTIVE_BURSTS)
             )
         }
@@ -292,6 +325,8 @@ class PuzzleViewModel(
         } else {
             if (validation.layerJustCompleted) {
                 emitEvent(PuzzleEvent.LayerCompleted)
+                showLayerRevealBanner(validation.puzzle.activeLayer)
+                revealHudTemporarily()
             }
             scheduleAutoSave()
         }
@@ -345,19 +380,86 @@ class PuzzleViewModel(
         val current = _state.value
         val activeLayer = current.puzzle?.let { it.layers[it.activeLayer] }
         val targetPieceId = resolveAimPieceId(current, activeLayer)
-        if (current.aimActive || current.aimCharges <= 0 || targetPieceId == null) return
+        val canTrigger = !current.aimActive && current.aimCharges > 0
+        if (activeLayer != null && targetPieceId != null && canTrigger) {
+            activateAimAssist(activeLayer, targetPieceId)
+        }
+    }
+
+    private fun activateAimAssist(
+        activeLayer: com.layeredjigsaw.app.domain.model.LayerBoardState,
+        targetPieceId: String
+    ) {
+        val targetPiece = activeLayer.pieces.firstOrNull { it.id == targetPieceId }
+        val isFromDeck = targetPieceId in activeLayer.deckPieceIds
         _state.update {
             it.copy(
                 aimActive = true,
                 aimPieceId = targetPieceId,
+                aimHighlightDeck = isFromDeck,
                 aimCharges = it.aimCharges - 1
             )
         }
+        if (targetPiece != null) {
+            emitEvent(
+                PuzzleEvent.FocusCameraOnPoint(
+                    BoardPoint(
+                        x = targetPiece.targetPosition.x + activeLayer.pieceWidth / 2f,
+                        y = targetPiece.targetPosition.y + activeLayer.pieceHeight / 2f
+                    )
+                )
+            )
+        }
+        revealHudTemporarily()
         scheduleAutoSave()
         aimTimerJob?.cancel()
         aimTimerJob = viewModelScope.launch {
             delay(AIM_DURATION_MS)
-            _state.update { it.copy(aimActive = false, aimPieceId = null) }
+            _state.update { it.copy(aimActive = false, aimPieceId = null, aimHighlightDeck = false) }
+        }
+    }
+
+    private fun showLayerRevealBanner(newLayer: LayerId) {
+        layerBannerTimerJob?.cancel()
+        _state.update { it.copy(revealedLayerBanner = newLayer) }
+        layerBannerTimerJob = viewModelScope.launch {
+            delay(LAYER_BANNER_DURATION_MS)
+            _state.update { it.copy(revealedLayerBanner = null) }
+        }
+    }
+
+    private fun onToggleHudLock() {
+        val nextLocked = !_state.value.hudLocked
+        hudAutoHideJob?.cancel()
+        _state.update { it.copy(hudLocked = nextLocked, hudVisible = true) }
+        if (!nextLocked) {
+            scheduleHudAutoHide()
+        }
+    }
+
+    private fun onSetHudVisible(visible: Boolean) {
+        if (visible) {
+            revealHudTemporarily()
+        } else if (!_state.value.hudLocked) {
+            hudAutoHideJob?.cancel()
+            _state.update { it.copy(hudVisible = false) }
+        }
+    }
+
+    private fun revealHudTemporarily() {
+        _state.update { it.copy(hudVisible = true) }
+        if (!_state.value.hudLocked) {
+            scheduleHudAutoHide()
+        }
+    }
+
+    private fun scheduleHudAutoHide() {
+        hudAutoHideJob?.cancel()
+        hudAutoHideJob = viewModelScope.launch {
+            delay(HUD_AUTO_HIDE_MS)
+            if (!_state.value.hudLocked && !_state.value.showRetryDialog) {
+                _state.update { it.copy(hudVisible = false) }
+            }
         }
     }
 
@@ -376,6 +478,8 @@ class PuzzleViewModel(
         autoSaveJob?.cancel()
         ghostTimerJob?.cancel()
         aimTimerJob?.cancel()
+        layerBannerTimerJob?.cancel()
+        hudAutoHideJob?.cancel()
         val current = _state.value
         val freshPuzzle = useCases.generatePuzzle(
             levelId = levelId,
@@ -394,7 +498,10 @@ class PuzzleViewModel(
                 ghostCharges = PuzzleState.DEFAULT_ASSIST_CHARGES,
                 aimActive = false,
                 aimPieceId = null,
+                aimHighlightDeck = false,
                 aimCharges = PuzzleState.DEFAULT_ASSIST_CHARGES,
+                hudVisible = true,
+                revealedLayerBanner = null,
                 showRetryDialog = false,
                 snapBursts = emptyList(),
                 rejectionBounces = emptyList()
@@ -472,6 +579,8 @@ class PuzzleViewModel(
         private const val AUTO_SAVE_DEBOUNCE_MS = 350L
         private const val GHOST_DURATION_MS = 3_500L
         private const val AIM_DURATION_MS = 4_000L
+        private const val LAYER_BANNER_DURATION_MS = 2_400L
+        private const val HUD_AUTO_HIDE_MS = 3_500L
         private const val MAX_ACTIVE_BURSTS = 12
         private const val MAX_ACTIVE_BOUNCES = 8
 

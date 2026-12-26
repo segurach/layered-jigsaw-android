@@ -45,12 +45,15 @@
     <string name="puzzle_layer_front">Foreground</string>
     <string name="puzzle_layer_indicator">Layer %1$d / 3</string>
     <string name="puzzle_layer_completed">Layer complete</string>
+    <string name="puzzle_layer_revealed_middle">Layer 2 revealed · Midground</string>
+    <string name="puzzle_layer_revealed_front">Layer 3 revealed · Foreground</string>
     <string name="puzzle_assist_ghost">Ghost image</string>
     <string name="puzzle_assist_aim">Aim assist</string>
     <string name="puzzle_assist_reset_view">Reset view</string>
     <string name="puzzle_assist_recharge">Recharge via video</string>
-    <string name="puzzle_hud_lock">Lock HUD</string>
-    <string name="puzzle_hud_unlock">Unlock HUD</string>
+    <string name="puzzle_hud_lock">Pin controls</string>
+    <string name="puzzle_hud_unlock">Auto-hide controls</string>
+    <string name="puzzle_hud_show">Show controls</string>
     <string name="puzzle_retry_confirm_title">Restart this artwork?</string>
     <string name="puzzle_retry_confirm_message">Your current progress on this artwork will be reset.</string>
 

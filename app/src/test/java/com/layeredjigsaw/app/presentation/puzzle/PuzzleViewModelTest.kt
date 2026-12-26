@@ -79,9 +79,16 @@ class PuzzleViewModelTest {
             advanceUntilIdle()
 
             viewModel.events.test {
-                viewModel.handleIntent(PuzzleIntent.DrawFromDeck(LayerId.BACK, BoardPoint(5f, 5f)))
-                viewModel.handleIntent(PuzzleIntent.DrawFromDeck(LayerId.MIDDLE, BoardPoint(5f, 5f)))
-                viewModel.handleIntent(PuzzleIntent.DrawFromDeck(LayerId.FRONT, BoardPoint(5f, 5f)))
+                listOf(LayerId.BACK, LayerId.MIDDLE, LayerId.FRONT).forEach { layerId ->
+                    viewModel.handleIntent(PuzzleIntent.DrawFromDeck(layerId, BoardPoint(5f, 5f)))
+                    val drawn = requireNotNull(
+                        viewModel.state.value.puzzle?.layers?.get(layerId)?.pieces
+                            ?.first { it.location == PieceLocation.ON_BOARD }
+                    )
+                    viewModel.handleIntent(PuzzleIntent.StartDragCluster(drawn.clusterId))
+                    viewModel.handleIntent(PuzzleIntent.MoveDraggedCluster(BoardPoint(5f, 5f) - drawn.currentPosition))
+                    viewModel.handleIntent(PuzzleIntent.EndDragCluster)
+                }
                 advanceUntilIdle()
 
                 val received = mutableListOf<PuzzleEvent>()
@@ -141,6 +148,7 @@ class PuzzleViewModelTest {
             viewModel.handleIntent(PuzzleIntent.DrawFromDeck(LayerId.BACK, startPos))
             val backPieces = viewModel.state.value.puzzle?.layers?.get(LayerId.BACK)?.pieces.orEmpty()
             val drawnPiece = backPieces.first { it.location == PieceLocation.ON_BOARD }
+            val actualStartPos = drawnPiece.currentPosition
             val wrongTarget = BoardPoint(
                 x = if (drawnPiece.targetPosition.x < 400f) 600f else 100f,
                 y = if (drawnPiece.targetPosition.y < 400f) 600f else 100f
@@ -148,17 +156,101 @@ class PuzzleViewModelTest {
 
             viewModel.events.test {
                 viewModel.handleIntent(PuzzleIntent.StartDragCluster(drawnPiece.clusterId))
-                viewModel.handleIntent(PuzzleIntent.MoveDraggedCluster(wrongTarget - startPos))
+                viewModel.handleIntent(PuzzleIntent.MoveDraggedCluster(wrongTarget - actualStartPos))
                 viewModel.handleIntent(PuzzleIntent.EndDragCluster)
                 advanceUntilIdle()
 
                 assertThat(awaitItem()).isEqualTo(PuzzleEvent.HapticReject)
                 val updated = viewModel.state.value.puzzle?.layers?.get(LayerId.BACK)?.pieces
                     ?.first { it.id == drawnPiece.id }
-                assertThat(updated?.currentPosition).isEqualTo(startPos)
+                assertThat(updated?.currentPosition).isEqualTo(actualStartPos)
                 assertThat(viewModel.state.value.rejectionBounces).hasSize(1)
             }
         }
+
+    @Test
+    fun `drawing multiple pieces cascades spawn positions without overlapping`() = runTest(testDispatcher) {
+        val viewModel = PuzzleViewModel(
+            levelId = "artist_1",
+            rank = DifficultyRank.BRONZE,
+            levelRepository = FakeLevelRepository(),
+            progressRepository = FakeProgressRepository(),
+            sessionRepository = FakeSessionRepository(),
+            useCases = useCases,
+            seedProvider = { 42L }
+        )
+        advanceUntilIdle()
+        viewModel.handleIntent(PuzzleIntent.InitializeBoard(600f, 600f, FullOpaqueAlphaMask))
+        advanceUntilIdle()
+
+        val base = BoardPoint(-200f, 300f)
+        repeat(3) {
+            viewModel.handleIntent(PuzzleIntent.DrawFromDeck(LayerId.BACK, base))
+        }
+        val drawnPositions = viewModel.state.value.puzzle?.layers?.get(LayerId.BACK)?.pieces
+            ?.filter { it.location == PieceLocation.ON_BOARD }
+            ?.map { it.currentPosition }
+            .orEmpty()
+
+        assertThat(drawnPositions).hasSize(3)
+        assertThat(drawnPositions.toSet()).hasSize(3)
+    }
+
+    @Test
+    fun `triggering aim on deck piece highlights deck and emits FocusCameraOnPoint`() = runTest(testDispatcher) {
+        val viewModel = PuzzleViewModel(
+            levelId = "artist_1",
+            rank = DifficultyRank.BRONZE,
+            levelRepository = FakeLevelRepository(),
+            progressRepository = FakeProgressRepository(),
+            sessionRepository = FakeSessionRepository(),
+            useCases = useCases,
+            seedProvider = { 42L }
+        )
+        advanceUntilIdle()
+        viewModel.handleIntent(PuzzleIntent.InitializeBoard(600f, 600f, FullOpaqueAlphaMask))
+        advanceUntilIdle()
+
+        viewModel.events.test {
+            viewModel.handleIntent(PuzzleIntent.TriggerAim)
+            val event = awaitItem()
+            assertThat(event).isInstanceOf(PuzzleEvent.FocusCameraOnPoint::class.java)
+            assertThat(viewModel.state.value.aimActive).isTrue()
+            assertThat(viewModel.state.value.aimHighlightDeck).isTrue()
+        }
+    }
+
+    @Test
+    fun `hud lock pins controls visible while unlocked mode hides on drag`() = runTest(testDispatcher) {
+        val viewModel = PuzzleViewModel(
+            levelId = "artist_1",
+            rank = DifficultyRank.BRONZE,
+            levelRepository = FakeLevelRepository(),
+            progressRepository = FakeProgressRepository(),
+            sessionRepository = FakeSessionRepository(),
+            useCases = useCases,
+            seedProvider = { 42L }
+        )
+        advanceUntilIdle()
+        viewModel.handleIntent(PuzzleIntent.InitializeBoard(600f, 600f, FullOpaqueAlphaMask))
+        advanceUntilIdle()
+
+        viewModel.handleIntent(PuzzleIntent.DrawFromDeck(LayerId.BACK, BoardPoint(-100f, 100f)))
+        val piece = requireNotNull(
+            viewModel.state.value.puzzle?.layers?.get(LayerId.BACK)?.pieces
+                ?.first { it.location == PieceLocation.ON_BOARD }
+        )
+
+        viewModel.handleIntent(PuzzleIntent.StartDragCluster(piece.clusterId))
+        assertThat(viewModel.state.value.hudVisible).isFalse()
+
+        viewModel.handleIntent(PuzzleIntent.ToggleHudLock)
+        assertThat(viewModel.state.value.hudLocked).isTrue()
+        assertThat(viewModel.state.value.hudVisible).isTrue()
+
+        viewModel.handleIntent(PuzzleIntent.StartDragCluster(piece.clusterId))
+        assertThat(viewModel.state.value.hudVisible).isTrue()
+    }
 
     private class FakeLevelRepository : LevelRepository {
         override suspend fun loadCharacters(): List<CharacterDefinition> = listOf(

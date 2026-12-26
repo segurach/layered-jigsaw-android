@@ -45,12 +45,15 @@
     <string name="puzzle_layer_front">Premier plan</string>
     <string name="puzzle_layer_indicator">Couche %1$d / 3</string>
     <string name="puzzle_layer_completed">Couche complétée</string>
+    <string name="puzzle_layer_revealed_middle">Couche 2 révélée · Plan intermédiaire</string>
+    <string name="puzzle_layer_revealed_front">Couche 3 révélée · Premier plan</string>
     <string name="puzzle_assist_ghost">Image fantôme</string>
     <string name="puzzle_assist_aim">Guide de visée</string>
     <string name="puzzle_assist_reset_view">Recentrer la vue</string>
     <string name="puzzle_assist_recharge">Recharger via vidéo</string>
-    <string name="puzzle_hud_lock">Verrouiller le HUD</string>
-    <string name="puzzle_hud_unlock">Déverrouiller le HUD</string>
+    <string name="puzzle_hud_lock">Épingler les contrôles</string>
+    <string name="puzzle_hud_unlock">Masquage auto des contrôles</string>
+    <string name="puzzle_hud_show">Afficher les contrôles</string>
     <string name="puzzle_retry_confirm_title">Recommencer ce tableau ?</string>
     <string name="puzzle_retry_confirm_message">Votre progression actuelle sur ce tableau sera réinitialisée.</string>
 
