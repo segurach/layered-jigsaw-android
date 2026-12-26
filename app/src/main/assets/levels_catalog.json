@@ -17,7 +17,7 @@
           "backLayerAsset": "puzzles/japan/tokyo_back.webp",
           "middleLayerAsset": "puzzles/japan/tokyo_middle.webp",
           "frontLayerAsset": "puzzles/japan/tokyo_front.webp",
-          "museumVideoAsset": null,
+          "museumVideoAsset": "videos/japan_01_tokyo.mp4",
           "musicBackAsset": "music_layer_1",
           "musicMiddleAsset": "music_layer_2",
           "musicFrontAsset": "music_layer_3",
