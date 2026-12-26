@@ -110,8 +110,8 @@ Ce backlog suit la **séquence en 6 phases** (`cadre-projet-ia`) et respecte le 
 
 ## Phase 6 : Auto-Audit Critique & Préparation Release Play Store
 
-* [ ] **Tâche 6.1 : Auto-audit final, tests UI Compose et checklist Play Store**
-  * **Fichiers concernés :** `doc/audit/revue-code-YYYY-MM-DD.md`
+* [x] **Tâche 6.1 : Auto-audit final, tests UI Compose et checklist Play Store**
+  * **Fichiers concernés :** [revue-code-2026-12-26.md](file:///d:/Work/Android/layered-jigsaw-android/doc/audit/revue-code-2026-12-26.md)
   * **Objectif :** Auditer l'ensemble de la base de code (taille des fichiers, fuites mémoire, couverture de tests, poids de l'AAB, icônes adaptatives, conformité Play Store) et solder les anomalies éventuelles avant publication.
   * **Prompt Antigravity :**
     > "Réalise un auto-audit complet du dépôt `layered-jigsaw-android` dans `doc/audit/`, vérifie la conformité aux 8 règles globales, exécute toute la suite de validation (`ktlintCheck`, `detekt`, `lintDebug`, `testDebugUnitTest`, `bundleRelease`) et vérifie le poids final de l'AAB."
