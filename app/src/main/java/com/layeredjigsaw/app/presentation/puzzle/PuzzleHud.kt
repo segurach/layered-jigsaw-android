@@ -28,6 +28,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.layeredjigsaw.app.BuildConfig
 import com.layeredjigsaw.app.R
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 
@@ -41,6 +42,7 @@ fun PuzzleTopHud(
     onToggleMute: () -> Unit,
     onToggleLock: () -> Unit,
     onRequestRetry: () -> Unit,
+    onDebugComplete: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val extendedColors = LayeredJigsawTheme.extendedColors
@@ -91,7 +93,8 @@ fun PuzzleTopHud(
                 hudLocked = hudLocked,
                 onToggleMute = onToggleMute,
                 onToggleLock = onToggleLock,
-                onRequestRetry = onRequestRetry
+                onRequestRetry = onRequestRetry,
+                onDebugComplete = onDebugComplete
             )
         }
     }
@@ -103,10 +106,20 @@ private fun PuzzleTopHudActions(
     hudLocked: Boolean,
     onToggleMute: () -> Unit,
     onToggleLock: () -> Unit,
-    onRequestRetry: () -> Unit
+    onRequestRetry: () -> Unit,
+    onDebugComplete: () -> Unit
 ) {
     val extendedColors = LayeredJigsawTheme.extendedColors
     Row(verticalAlignment = Alignment.CenterVertically) {
+        if (BuildConfig.ENABLE_DIAGNOSTICS) {
+            TextButton(onClick = onDebugComplete) {
+                Text(
+                    text = stringResource(id = R.string.puzzle_debug_complete),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = extendedColors.rankGold
+                )
+            }
+        }
         IconButton(onClick = onToggleMute) {
             Icon(
                 painter = painterResource(

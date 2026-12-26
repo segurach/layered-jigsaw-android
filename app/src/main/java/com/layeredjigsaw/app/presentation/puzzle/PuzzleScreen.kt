@@ -342,7 +342,8 @@ private fun PuzzleHudOverlays(
                 onBack = { onIntent(PuzzleIntent.NavigateBack) },
                 onToggleMute = onToggleMute,
                 onToggleLock = { onIntent(PuzzleIntent.ToggleHudLock) },
-                onRequestRetry = { onIntent(PuzzleIntent.RequestRetry) }
+                onRequestRetry = { onIntent(PuzzleIntent.RequestRetry) },
+                onDebugComplete = { onIntent(PuzzleIntent.DebugCompletePuzzle) }
             )
         }
 

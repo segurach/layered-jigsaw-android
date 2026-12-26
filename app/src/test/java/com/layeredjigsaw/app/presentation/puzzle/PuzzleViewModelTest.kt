@@ -281,6 +281,30 @@ class PuzzleViewModelTest {
         assertThat(viewModel.state.value.ghostCharges).isEqualTo(initialGhost + 1)
     }
 
+    @Test
+    fun `debug complete puzzle immediately records rank and navigates to museum`() = runTest(testDispatcher) {
+        val progressRepo = FakeProgressRepository()
+        val viewModel = PuzzleViewModel(
+            levelId = "artist_1",
+            rank = DifficultyRank.GOLD,
+            levelRepository = FakeLevelRepository(),
+            progressRepository = progressRepo,
+            sessionRepository = FakeSessionRepository(),
+            useCases = useCases,
+            seedProvider = { 42L }
+        )
+        advanceUntilIdle()
+        viewModel.handleIntent(PuzzleIntent.InitializeBoard(800f, 800f, FullOpaqueAlphaMask))
+        advanceUntilIdle()
+
+        viewModel.events.test {
+            viewModel.handleIntent(PuzzleIntent.DebugCompletePuzzle)
+            advanceUntilIdle()
+            assertThat(awaitItem()).isEqualTo(PuzzleEvent.NavigateToMuseum("artist_1", DifficultyRank.GOLD))
+            assertThat(progressRepo.recordedRank).isEqualTo(DifficultyRank.GOLD)
+        }
+    }
+
     private class FakeLevelRepository : LevelRepository {
         override suspend fun loadCharacters(): List<CharacterDefinition> = listOf(
             CharacterDefinition(

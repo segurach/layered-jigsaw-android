@@ -72,6 +72,7 @@ sealed interface PuzzleIntent {
     data object RequestRetry : PuzzleIntent
     data object DismissRetry : PuzzleIntent
     data object ConfirmRetry : PuzzleIntent
+    data object DebugCompletePuzzle : PuzzleIntent
     data object NavigateBack : PuzzleIntent
 }
 

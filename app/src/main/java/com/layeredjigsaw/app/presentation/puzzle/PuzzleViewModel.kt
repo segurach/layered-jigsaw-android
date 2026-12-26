@@ -109,6 +109,7 @@ class PuzzleViewModel(
             }
             PuzzleIntent.DismissRetry -> _state.update { it.copy(showRetryDialog = false) }
             PuzzleIntent.ConfirmRetry -> onConfirmRetry()
+            PuzzleIntent.DebugCompletePuzzle -> onDebugCompletePuzzle()
             PuzzleIntent.NavigateBack -> emitEvent(PuzzleEvent.NavigateBack)
             else -> Unit
         }
@@ -531,6 +532,29 @@ class PuzzleViewModel(
         viewModelScope.launch {
             sessionRepository.clearSession()
         }
+    }
+
+    private fun onDebugCompletePuzzle() {
+        val currentPuzzle = _state.value.puzzle ?: return
+        val completedLayers = currentPuzzle.layers.mapValues { (_, layer) ->
+            layer.copy(
+                pieces = layer.pieces.map { piece ->
+                    piece.copy(
+                        currentPosition = piece.targetPosition,
+                        location = PieceLocation.LOCKED
+                    )
+                },
+                deckPieceIds = emptyList(),
+                isCompleted = true
+            )
+        }
+        _state.update {
+            it.copy(
+                puzzle = currentPuzzle.copy(layers = completedLayers, activeLayer = LayerId.FRONT),
+                draggedClusterId = null
+            )
+        }
+        handlePuzzleVictory()
     }
 
     private fun scheduleAutoSave() {
