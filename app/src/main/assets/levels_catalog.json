@@ -1,8 +1,33 @@
 {
   "characters": [
     {
+      "id": "japan",
+      "name": "Voyage au Japon",
+      "subtitle": "Six souvenirs d’automne et de pluie",
+      "portraitAsset": "puzzles/japan/tokyo_master_preview.webp",
+      "isAvailable": true,
+      "levels": [
+        {
+          "id": "japan_1_tokyo",
+          "orderIndex": 1,
+          "title": "Tokyo — Asakusa & Skytree",
+          "narrativeText": "Premier soir. Entre deux gouttes, les lanternes d’Asakusa s’allument et la Skytree veille sur la ruelle.",
+          "themeColorHex": "#DED9D6",
+          "uiColorHex": "#3A3F52",
+          "backLayerAsset": "puzzles/japan/tokyo_back.webp",
+          "middleLayerAsset": "puzzles/japan/tokyo_middle.webp",
+          "frontLayerAsset": "puzzles/japan/tokyo_front.webp",
+          "museumVideoAsset": null,
+          "musicBackAsset": "music_layer_1",
+          "musicMiddleAsset": "music_layer_2",
+          "musicFrontAsset": "music_layer_3",
+          "isSecret": false
+        }
+      ]
+    },
+    {
       "id": "artist",
-      "name": "Carnet de Voyage",
+      "name": "Carnet de Voyage (POC)",
       "subtitle": "Prototype d’univers",
       "portraitAsset": "puzzles/artist/portrait.webp",
       "isAvailable": true,

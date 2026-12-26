@@ -88,18 +88,19 @@ class LevelCatalogParserTest {
         assertThat(catalogFile.exists()).isTrue()
 
         val characters = parser.parse(catalogFile.readText(Charsets.UTF_8))
-        assertThat(characters).hasSize(1)
-        val artist = characters.single()
-        assertThat(artist.id).isEqualTo("artist")
-        assertThat(artist.levels).isNotEmpty()
-        assertThat(File(assetsDir, artist.portraitAsset).exists()).isTrue()
+        assertThat(characters).isNotEmpty()
 
-        artist.levels.forEach { level ->
-            assertThat(File(assetsDir, level.backLayerAsset).exists()).isTrue()
-            assertThat(File(assetsDir, level.middleLayerAsset).exists()).isTrue()
-            assertThat(File(assetsDir, level.frontLayerAsset).exists()).isTrue()
-            level.museumVideoAsset?.let { video ->
-                assertThat(File(assetsDir, video).exists()).isTrue()
+        characters.forEach { character ->
+            assertThat(character.levels).isNotEmpty()
+            assertThat(File(assetsDir, character.portraitAsset).exists()).isTrue()
+
+            character.levels.forEach { level ->
+                assertThat(File(assetsDir, level.backLayerAsset).exists()).isTrue()
+                assertThat(File(assetsDir, level.middleLayerAsset).exists()).isTrue()
+                assertThat(File(assetsDir, level.frontLayerAsset).exists()).isTrue()
+                level.museumVideoAsset?.let { video ->
+                    assertThat(File(assetsDir, video).exists()).isTrue()
+                }
             }
         }
     }
