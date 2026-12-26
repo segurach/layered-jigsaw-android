@@ -64,6 +64,7 @@ class AdaptiveAudioEngine(
 
     fun isMuted(): Boolean = muted
 
+    /** Mutes or unmutes background music only, preserving tactile puzzle SFX. */
     fun setMuted(isMuted: Boolean) {
         if (muted == isMuted) return
         muted = isMuted
@@ -72,7 +73,6 @@ class AdaptiveAudioEngine(
     }
 
     fun playSfx(effect: SoundEffect, varyPitch: Boolean = true) {
-        if (muted) return
         val sampleId = sfxIds[effect] ?: return
         val pitch = if (varyPitch) {
             MIN_PITCH + pitchRandom.nextFloat() * (MAX_PITCH - MIN_PITCH)

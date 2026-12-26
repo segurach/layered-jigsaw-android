@@ -59,8 +59,8 @@
     <string name="puzzle_hud_lock">Pin controls</string>
     <string name="puzzle_hud_unlock">Auto-hide controls</string>
     <string name="puzzle_hud_show">Show controls</string>
-    <string name="puzzle_audio_mute">Mute audio</string>
-    <string name="puzzle_audio_unmute">Unmute audio</string>
+    <string name="puzzle_audio_mute">Mute music</string>
+    <string name="puzzle_audio_unmute">Unmute music</string>
     <string name="puzzle_retry_confirm_title">Restart this artwork?</string>
     <string name="puzzle_retry_confirm_message">Your current progress on this artwork will be reset.</string>
 

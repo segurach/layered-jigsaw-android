@@ -59,8 +59,8 @@
     <string name="puzzle_hud_lock">Épingler les contrôles</string>
     <string name="puzzle_hud_unlock">Masquage auto des contrôles</string>
     <string name="puzzle_hud_show">Afficher les contrôles</string>
-    <string name="puzzle_audio_mute">Couper le son</string>
-    <string name="puzzle_audio_unmute">Activer le son</string>
+    <string name="puzzle_audio_mute">Couper la musique</string>
+    <string name="puzzle_audio_unmute">Activer la musique</string>
     <string name="puzzle_retry_confirm_title">Recommencer ce tableau ?</string>
     <string name="puzzle_retry_confirm_message">Votre progression actuelle sur ce tableau sera réinitialisée.</string>
 
