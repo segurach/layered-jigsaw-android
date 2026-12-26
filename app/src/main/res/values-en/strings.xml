@@ -76,4 +76,15 @@
     <string name="diagnostic_copied_feedback">Logs copied to clipboard</string>
     <string name="diagnostic_empty">No logs recorded yet.</string>
     <string name="app_version_format">v%1$s (%2$s)</string>
+
+    <!-- Credits & Music -->
+    <string name="credits_button">Credits</string>
+    <string name="credits_title">Credits &amp; Thanks</string>
+    <string name="credits_studio_label">Design &amp; Direction</string>
+    <string name="credits_studio_value">Kryss Studio</string>
+    <string name="credits_music_section">Music</string>
+    <string name="credits_music_menu_role">Menu &amp; Gallery</string>
+    <string name="credits_music_japan_role">Sketchbook — Voyage to Japan</string>
+    <string name="credits_music_attribution">By %1$s · Pixabay</string>
+    <string name="credits_music_license_note">All music tracks are licensed under the Pixabay Content License (no Content ID).</string>
 </resources>

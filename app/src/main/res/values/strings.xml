@@ -76,4 +76,15 @@
     <string name="diagnostic_copied_feedback">Logs copiés dans le presse-papiers</string>
     <string name="diagnostic_empty">Aucun log enregistré pour le moment.</string>
     <string name="app_version_format">v%1$s (%2$s)</string>
+
+    <!-- Crédits & Musiques -->
+    <string name="credits_button">Crédits</string>
+    <string name="credits_title">Crédits &amp; Remerciements</string>
+    <string name="credits_studio_label">Création &amp; Direction</string>
+    <string name="credits_studio_value">Kryss Studio</string>
+    <string name="credits_music_section">Musiques</string>
+    <string name="credits_music_menu_role">Menu &amp; Galerie</string>
+    <string name="credits_music_japan_role">Carnet — Voyage au Japon</string>
+    <string name="credits_music_attribution">Par %1$s · Pixabay</string>
+    <string name="credits_music_license_note">Toutes les musiques sont diffusées sous licence Pixabay (sans Content ID).</string>
 </resources>

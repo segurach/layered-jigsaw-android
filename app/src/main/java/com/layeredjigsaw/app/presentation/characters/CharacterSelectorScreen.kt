@@ -23,6 +23,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
@@ -48,6 +51,7 @@ fun CharacterSelectorScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    var showCredits by remember { mutableStateOf(false) }
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -102,10 +106,15 @@ fun CharacterSelectorScreen(
                     )
                 }
                 VersionFooter(
-                    onVersionTap = { viewModel.handleIntent(CharacterSelectorIntent.OnVersionTap) }
+                    onVersionTap = { viewModel.handleIntent(CharacterSelectorIntent.OnVersionTap) },
+                    onOpenCredits = { showCredits = true }
                 )
             }
         }
+    }
+
+    if (showCredits) {
+        CreditsBottomSheet(onDismiss = { showCredits = false })
     }
 }
 
@@ -193,17 +202,35 @@ private fun CharacterCarousel(characters: List<CharacterCardUiModel>, onSelectCh
 }
 
 @Composable
-private fun VersionFooter(onVersionTap: () -> Unit) {
-    Text(
-        text = stringResource(
-            id = R.string.app_version_format,
-            BuildConfig.VERSION_NAME,
-            BuildConfig.BUILD_ENV
-        ),
-        style = MaterialTheme.typography.labelSmall,
-        color = MaterialTheme.colorScheme.onSurfaceVariant,
-        modifier = Modifier
-            .clickable(onClick = onVersionTap)
-            .padding(horizontal = 16.dp, vertical = 12.dp)
-    )
+private fun VersionFooter(onVersionTap: () -> Unit, onOpenCredits: () -> Unit) {
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text(
+            text = stringResource(
+                id = R.string.app_version_format,
+                BuildConfig.VERSION_NAME,
+                BuildConfig.BUILD_ENV
+            ),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .clickable(onClick = onVersionTap)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        )
+        Text(
+            text = "·",
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f)
+        )
+        Text(
+            text = stringResource(id = R.string.credits_button),
+            style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier
+                .clickable(onClick = onOpenCredits)
+                .padding(horizontal = 12.dp, vertical = 10.dp)
+        )
+    }
 }
