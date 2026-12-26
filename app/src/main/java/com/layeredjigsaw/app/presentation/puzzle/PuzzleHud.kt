@@ -166,20 +166,26 @@ fun PuzzleAssistBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
+            val ghostCanRecharge = state.ghostCharges <= 0 && !state.ghostActive
+            val aimCanRecharge = state.aimCharges <= 0 && !state.aimActive
             AssistActionChip(
                 iconRes = R.drawable.ic_hud_ghost,
-                contentDescription = stringResource(id = R.string.puzzle_assist_ghost),
-                badgeText = state.ghostCharges.toString(),
+                contentDescription = stringResource(
+                    id = if (ghostCanRecharge) R.string.puzzle_assist_recharge else R.string.puzzle_assist_ghost
+                ),
+                badgeText = if (ghostCanRecharge) "+" else state.ghostCharges.toString(),
                 isActive = state.ghostActive,
-                enabled = state.ghostCharges > 0 && !state.ghostActive,
+                enabled = !state.ghostActive,
                 onClick = onTriggerGhost
             )
             AssistActionChip(
                 iconRes = R.drawable.ic_hud_aim,
-                contentDescription = stringResource(id = R.string.puzzle_assist_aim),
-                badgeText = state.aimCharges.toString(),
+                contentDescription = stringResource(
+                    id = if (aimCanRecharge) R.string.puzzle_assist_recharge else R.string.puzzle_assist_aim
+                ),
+                badgeText = if (aimCanRecharge) "+" else state.aimCharges.toString(),
                 isActive = state.aimActive,
-                enabled = state.aimCharges > 0 && !state.aimActive,
+                enabled = !state.aimActive,
                 onClick = onTriggerAim
             )
             AssistActionChip(

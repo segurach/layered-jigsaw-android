@@ -94,13 +94,13 @@ Ce backlog suit la **séquence en 6 phases** (`cadre-projet-ia`) et respecte le 
 
 ## Phase 5 : Performance, Monétisation (AdMob) & CI/CD Play Store
 
-* [ ] **Tâche 5.1 : Cache Bitmap, décodage hors-UI & Effets AGSL API 33+ avec fallback API 26–32**
-  * **Fichiers concernés :** [PuzzleBitmapCache.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/data/bitmap/PuzzleBitmapCache.kt), [BackdropEffects.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/core/ui/effects/BackdropEffects.kt)
+* [x] **Tâche 5.1 : Cache Bitmap, décodage hors-UI & Effets AGSL API 33+ avec fallback API 26–32**
+  * **Fichiers concernés :** [PuzzleBitmapCache.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/data/bitmap/PuzzleBitmapCache.kt), [AssetPuzzleLayerLoader.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/data/bitmap/AssetPuzzleLayerLoader.kt), [BackdropEffects.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/core/ui/effects/BackdropEffects.kt)
   * **Objectif :** Décoder/découper les textures de puzzle en arrière-plan (`Dispatchers.Default`), recycler proprement les bitmaps et encapsuler les effets de flou/rayons (`RenderEffect`/AGSL sur API 33+, fallback propre sur API 26–32).
   * **Prompt Antigravity :**
     > "Implémente `PuzzleBitmapCache` (LRU cache + décodage `Dispatchers.Default` + annulation coroutine) et `BackdropEffects` avec branchement `Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU`."
 
-* [ ] **Tâche 5.2 : Abstraction Pubs Récompensées (AdMob) & Pipeline GitHub Actions**
+* [x] **Tâche 5.2 : Abstraction Pubs Récompensées (AdMob) & Pipeline GitHub Actions**
   * **Fichiers concernés :** [RewardedAdService.kt](file:///d:/Work/Android/layered-jigsaw-android/app/src/main/java/com/layeredjigsaw/app/core/ads/RewardedAdService.kt), [android_ci.yml](file:///d:/Work/Android/layered-jigsaw-android/.github/workflows/android_ci.yml)
   * **Objectif :** Brancher une interface `RewardedAdService` (`FakeRewardedAdService` en debug/tests, implémentation AdMob pour staging/release) et configurer la CI GitHub Actions (ktlint + detekt + tests unitaires + build AAB signé).
   * **Prompt Antigravity :**

@@ -3,6 +3,9 @@ package com.layeredjigsaw.app.presentation.puzzle
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
+import com.layeredjigsaw.app.core.ads.AdPlacement
+import com.layeredjigsaw.app.core.ads.RewardedAdResult
+import com.layeredjigsaw.app.core.ads.RewardedAdService
 import com.layeredjigsaw.app.domain.model.AlphaMask
 import com.layeredjigsaw.app.domain.model.BoardPoint
 import com.layeredjigsaw.app.domain.model.DifficultyRank
@@ -49,6 +52,7 @@ class PuzzleViewModel(
     private val progressRepository: ProgressRepository,
     private val sessionRepository: SessionRepository,
     private val useCases: PuzzleUseCases,
+    private val rewardedAdService: RewardedAdService? = null,
     private val seedProvider: () -> Long = System::currentTimeMillis,
     private val clockMillis: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
@@ -92,6 +96,7 @@ class PuzzleViewModel(
         when (intent) {
             PuzzleIntent.TriggerGhost -> onTriggerGhost()
             PuzzleIntent.TriggerAim -> onTriggerAim()
+            is PuzzleIntent.RechargeAssist -> onRechargeAssist(intent.placement)
             PuzzleIntent.ResetCameraView -> {
                 emitEvent(PuzzleEvent.ResetCameraView)
                 revealHudTemporarily()
@@ -419,6 +424,22 @@ class PuzzleViewModel(
         }
     }
 
+    private fun onRechargeAssist(placement: AdPlacement) {
+        val service = rewardedAdService ?: return
+        viewModelScope.launch {
+            val result = service.showRewardedAd(placement)
+            if (result is RewardedAdResult.RewardEarned) {
+                _state.update { state ->
+                    when (placement) {
+                        AdPlacement.RECHARGE_GHOST -> state.copy(ghostCharges = state.ghostCharges + 1)
+                        AdPlacement.RECHARGE_AIM -> state.copy(aimCharges = state.aimCharges + 1)
+                    }
+                }
+                scheduleAutoSave()
+            }
+        }
+    }
+
     private fun showLayerRevealBanner(newLayer: LayerId) {
         layerBannerTimerJob?.cancel()
         _state.update { it.copy(revealedLayerBanner = newLayer) }
@@ -590,7 +611,8 @@ class PuzzleViewModel(
             levelRepository: LevelRepository,
             progressRepository: ProgressRepository,
             sessionRepository: SessionRepository,
-            useCases: PuzzleUseCases
+            useCases: PuzzleUseCases,
+            rewardedAdService: RewardedAdService? = null
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = PuzzleViewModel(
@@ -599,7 +621,8 @@ class PuzzleViewModel(
                 levelRepository = levelRepository,
                 progressRepository = progressRepository,
                 sessionRepository = sessionRepository,
-                useCases = useCases
+                useCases = useCases,
+                rewardedAdService = rewardedAdService
             ) as T
         }
     }

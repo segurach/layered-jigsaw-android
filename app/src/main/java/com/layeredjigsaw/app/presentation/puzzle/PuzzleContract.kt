@@ -1,5 +1,6 @@
 package com.layeredjigsaw.app.presentation.puzzle
 
+import com.layeredjigsaw.app.core.ads.AdPlacement
 import com.layeredjigsaw.app.domain.model.AlphaMask
 import com.layeredjigsaw.app.domain.model.BoardPoint
 import com.layeredjigsaw.app.domain.model.DifficultyRank
@@ -64,6 +65,7 @@ sealed interface PuzzleIntent {
     data object EndDragCluster : PuzzleIntent
     data object TriggerGhost : PuzzleIntent
     data object TriggerAim : PuzzleIntent
+    data class RechargeAssist(val placement: AdPlacement) : PuzzleIntent
     data object ResetCameraView : PuzzleIntent
     data object ToggleHudLock : PuzzleIntent
     data class SetHudVisible(val visible: Boolean) : PuzzleIntent

@@ -1,7 +1,7 @@
 # État du Projet — Layered Jigsaw (Android Natif)
 
 **Dernière mise à jour :** 2026-12-26
-**Phase en cours :** Polish Gameplay & Finalisation du 1er Univers (*Voyage au Japon* — 6 tableaux Aquarelle & Gouache, voir [suivi-carnet-japon.md](file:///d:/Work/Android/layered-jigsaw-android/doc/suivi-carnet-japon.md)) *(Phase 5 mise en pause)*
+**Phase en cours :** Finalisation du 1er Univers (*Voyage au Japon* — 6 tableaux, voir [suivi-carnet-japon.md](file:///d:/Work/Android/layered-jigsaw-android/doc/suivi-carnet-japon.md)) & Phase 6 (Auto-Audit / Release)
 
 ---
 
@@ -13,8 +13,8 @@
 | **Phase 2 : Armure IA, Gradle, Splash, Logging & i18n** | ✅ Terminée | Tâches 2.1, 2.2 & 2.3 ✅ (Gradle 8.14.3, ktlint/detekt/lint, Thème Papier Crème `#F9F7F2`, Boot Splash fluide, i18n FR/EN, `LogFileStore` + `FileLoggingTree` + `DiagnosticScreen` + tests JUnit5). |
 | **Phase 3 : Domaine Pur, RNG Seedé & Persistance** | ✅ Terminée | Tâches 3.1 à 3.4 ✅ (Domaine pur, génération seedée, snap/clustering, déblocage 1–7, `LevelCatalogParser`, DataStore, assets WebP/MP4/MP3/VectorDrawables optimisés ~4,5 Mo + tests JUnit5). |
 | **Phase 4 : Assemblage Atomique (MVI + Compose)** | ✅ Terminée | Tâches 4.1 à 4.4 ✅ (Personnages, Galerie, Plateau Canvas 2D 3 couches + Decks + HUD + Auto-Save, Audio adaptatif 3 couches + SoundPool, Mode Musée Media3 ExoPlayer + tests). |
-| **Phase 5 : Performance, Monétisation & CI/CD** | ⏳ À démarrer | Prochaine étape : Tâche 5.1 (Cache Bitmap LRU, décodage hors-UI & effets AGSL API 33+ avec fallback API 26–32). |
-| **Phase 6 : Auto-Audit & Release Play Store** | ⬜ En attente | Revue critique, tests UI, validation AAB final. |
+| **Phase 5 : Performance, Monétisation & CI/CD** | ✅ Terminée | Tâches 5.1 & 5.2 ✅ (`PuzzleBitmapCache` LRU + `Dispatchers.Default` + annulation coroutine, `BackdropEffects` API 33+/fallback 26–32, `RewardedAdService` + recharge aides + workflow GitHub Actions CI + tests JUnit5). |
+| **Phase 6 : Auto-Audit & Release Play Store** | ⏳ À démarrer | Revue critique, tests UI, validation AAB final (dès que les 6 tableaux Japon sont bouclés). |
 
 ---
 

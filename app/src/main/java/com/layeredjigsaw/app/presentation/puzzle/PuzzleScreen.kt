@@ -411,11 +411,21 @@ private fun PuzzleBottomDock(
                 state = state,
                 onTriggerGhost = {
                     audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
-                    onIntent(PuzzleIntent.TriggerGhost)
+                    val intent = if (state.ghostCharges <= 0) {
+                        PuzzleIntent.RechargeAssist(com.layeredjigsaw.app.core.ads.AdPlacement.RECHARGE_GHOST)
+                    } else {
+                        PuzzleIntent.TriggerGhost
+                    }
+                    onIntent(intent)
                 },
                 onTriggerAim = {
                     audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
-                    onIntent(PuzzleIntent.TriggerAim)
+                    val intent = if (state.aimCharges <= 0) {
+                        PuzzleIntent.RechargeAssist(com.layeredjigsaw.app.core.ads.AdPlacement.RECHARGE_AIM)
+                    } else {
+                        PuzzleIntent.TriggerAim
+                    }
+                    onIntent(intent)
                 },
                 onResetView = {
                     audioEngine.playSfx(SoundEffect.UI, varyPitch = false)

@@ -132,7 +132,8 @@ private fun NavGraphBuilder.puzzleRoute(appContainer: AppContainer, navControlle
                 levelRepository = appContainer.levelRepository,
                 progressRepository = appContainer.progressRepository,
                 sessionRepository = appContainer.sessionRepository,
-                useCases = useCases
+                useCases = useCases,
+                rewardedAdService = appContainer.rewardedAdService
             )
         )
         PuzzleScreen(

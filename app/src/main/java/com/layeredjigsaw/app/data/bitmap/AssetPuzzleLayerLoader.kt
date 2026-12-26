@@ -5,12 +5,12 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.asImageBitmap
 import com.layeredjigsaw.app.domain.model.AlphaMask
 import com.layeredjigsaw.app.domain.model.LayerId
 import com.layeredjigsaw.app.domain.model.LevelDefinition
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 data class LoadedLevelBitmaps(
@@ -22,10 +22,12 @@ data class LoadedLevelBitmaps(
 
 class AssetPuzzleLayerLoader(
     private val assetManager: AssetManager,
-    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO
+    private val bitmapCache: PuzzleBitmapCache = PuzzleBitmapCache(),
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val computeDispatcher: CoroutineDispatcher = Dispatchers.Default
 ) {
     suspend fun loadLevel(level: LevelDefinition): LoadedLevelBitmaps = withContext(ioDispatcher) {
-        val rawBitmaps = linkedMapOf<LayerId, Bitmap>()
+        val cachedEntries = linkedMapOf<LayerId, CachedLayerBitmap>()
         val paths = mapOf(
             LayerId.BACK to level.backLayerAsset,
             LayerId.MIDDLE to level.middleLayerAsset,
@@ -33,26 +35,36 @@ class AssetPuzzleLayerLoader(
         )
 
         paths.forEach { (layerId, assetPath) ->
+            ensureActive()
             if (assetPath.isNotBlank()) {
-                decodeAssetBitmap(assetPath)?.let { bitmap ->
-                    rawBitmaps[layerId] = bitmap
+                val entry = bitmapCache.get(assetPath) ?: decodeAssetBitmap(assetPath)?.let { bitmap ->
+                    bitmapCache.put(assetPath, bitmap)
+                }
+                if (entry != null) {
+                    cachedEntries[layerId] = entry
                 }
             }
         }
 
-        val referenceBitmap = rawBitmaps[LayerId.BACK] ?: rawBitmaps.values.firstOrNull()
-        val width = (referenceBitmap?.width ?: FALLBACK_BOARD_PX).toFloat()
-        val height = (referenceBitmap?.height ?: FALLBACK_BOARD_PX).toFloat()
+        withContext(computeDispatcher) {
+            ensureActive()
+            val rawBitmaps = cachedEntries.mapValues { (_, entry) -> entry.rawBitmap }
+            val imageBitmaps = cachedEntries.mapValues { (_, entry) -> entry.imageBitmap }
+            val referenceBitmap = rawBitmaps[LayerId.BACK] ?: rawBitmaps.values.firstOrNull()
+            val width = (referenceBitmap?.width ?: FALLBACK_BOARD_PX).toFloat()
+            val height = (referenceBitmap?.height ?: FALLBACK_BOARD_PX).toFloat()
 
-        val alphaMask = BitmapAlphaMask(rawBitmaps)
-        val imageBitmaps = rawBitmaps.mapValues { (_, bitmap) -> bitmap.asImageBitmap() }
+            LoadedLevelBitmaps(
+                layerBitmaps = imageBitmaps,
+                boardWidth = width,
+                boardHeight = height,
+                alphaMask = BitmapAlphaMask(rawBitmaps)
+            )
+        }
+    }
 
-        LoadedLevelBitmaps(
-            layerBitmaps = imageBitmaps,
-            boardWidth = width,
-            boardHeight = height,
-            alphaMask = alphaMask
-        )
+    fun clearCache() {
+        bitmapCache.clear()
     }
 
     private fun decodeAssetBitmap(assetPath: String): Bitmap? = runCatching {

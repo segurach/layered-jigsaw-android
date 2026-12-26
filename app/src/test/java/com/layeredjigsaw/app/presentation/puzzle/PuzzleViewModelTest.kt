@@ -2,6 +2,9 @@ package com.layeredjigsaw.app.presentation.puzzle
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
+import com.layeredjigsaw.app.core.ads.AdPlacement
+import com.layeredjigsaw.app.core.ads.FakeRewardedAdService
+import com.layeredjigsaw.app.core.ads.RewardedAdResult
 import com.layeredjigsaw.app.domain.model.AlphaMask
 import com.layeredjigsaw.app.domain.model.BoardPoint
 import com.layeredjigsaw.app.domain.model.CharacterDefinition
@@ -250,6 +253,32 @@ class PuzzleViewModelTest {
 
         viewModel.handleIntent(PuzzleIntent.StartDragCluster(piece.clusterId))
         assertThat(viewModel.state.value.hudVisible).isTrue()
+    }
+
+    @Test
+    fun `recharging assist increments charges only when reward is earned`() = runTest(testDispatcher) {
+        var nextAdResult: RewardedAdResult = RewardedAdResult.Dismissed
+        val viewModel = PuzzleViewModel(
+            levelId = "artist_1",
+            rank = DifficultyRank.BRONZE,
+            levelRepository = FakeLevelRepository(),
+            progressRepository = FakeProgressRepository(),
+            sessionRepository = FakeSessionRepository(),
+            useCases = useCases,
+            rewardedAdService = FakeRewardedAdService { nextAdResult },
+            seedProvider = { 42L }
+        )
+        advanceUntilIdle()
+
+        val initialGhost = viewModel.state.value.ghostCharges
+        viewModel.handleIntent(PuzzleIntent.RechargeAssist(AdPlacement.RECHARGE_GHOST))
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.ghostCharges).isEqualTo(initialGhost)
+
+        nextAdResult = RewardedAdResult.RewardEarned
+        viewModel.handleIntent(PuzzleIntent.RechargeAssist(AdPlacement.RECHARGE_GHOST))
+        advanceUntilIdle()
+        assertThat(viewModel.state.value.ghostCharges).isEqualTo(initialGhost + 1)
     }
 
     private class FakeLevelRepository : LevelRepository {

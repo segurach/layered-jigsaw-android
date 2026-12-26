@@ -5,6 +5,9 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.layeredjigsaw.app.BuildConfig
+import com.layeredjigsaw.app.core.ads.AdMobRewardedAdServiceStub
+import com.layeredjigsaw.app.core.ads.FakeRewardedAdService
+import com.layeredjigsaw.app.core.ads.RewardedAdService
 import com.layeredjigsaw.app.core.audio.AdaptiveAudioEngine
 import com.layeredjigsaw.app.core.logging.LogFileStore
 import com.layeredjigsaw.app.data.bitmap.AssetPuzzleLayerLoader
@@ -40,6 +43,12 @@ class AppContainer(
     val audioEngine: AdaptiveAudioEngine = AdaptiveAudioEngine(
         appContext = applicationContext
     )
+
+    val rewardedAdService: RewardedAdService = if (BuildConfig.DEBUG) {
+        FakeRewardedAdService()
+    } else {
+        AdMobRewardedAdServiceStub()
+    }
 
     val progressRepository: ProgressRepository = DataStoreProgressRepository(
         dataStore = applicationContext.appPreferencesDataStore
