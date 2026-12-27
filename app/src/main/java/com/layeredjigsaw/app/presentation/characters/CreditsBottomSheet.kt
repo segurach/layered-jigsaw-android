@@ -21,6 +21,7 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -40,6 +41,9 @@ private data class MusicCredit(
     @StringRes val roleRes: Int,
     val sourceUrl: String
 )
+
+private const val PRIVACY_POLICY_URL =
+    "https://segurach.github.io/layered-jigsaw-android/privacy.html"
 
 private val MUSIC_CREDITS = listOf(
     MusicCredit(
@@ -122,6 +126,17 @@ fun CreditsBottomSheet(
                 ) {
                     Text(text = stringResource(id = R.string.credits_privacy_options))
                 }
+            }
+
+            TextButton(
+                onClick = {
+                    runCatching {
+                        context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+                    }
+                },
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(text = stringResource(id = R.string.credits_privacy_policy))
             }
         }
     }

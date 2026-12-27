@@ -106,6 +106,7 @@
     <string name="credits_music_attribution">By %1$s · Pixabay</string>
     <string name="credits_music_license_note">All music tracks are licensed under the Pixabay Content License (no Content ID).</string>
     <string name="credits_privacy_options">Ad Privacy Preferences</string>
+    <string name="credits_privacy_policy">Privacy Policy</string>
 
     <!-- Tutorial / How to Play -->
     <string name="tutorial_button">How to play</string>
