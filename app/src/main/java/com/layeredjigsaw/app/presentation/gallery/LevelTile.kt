@@ -34,6 +34,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.core.ui.effects.DeviceTilt
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.domain.model.UnlockRule
 import kotlinx.coroutines.delay
@@ -43,9 +44,15 @@ private const val STAR_CASCADE_DELAY_MS = 180L
 private const val UNLOCK_PULSE_SCALE = 1.04f
 
 @Composable
-fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
+fun LevelTile(
+    tile: LevelTileUiModel,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    tiltProvider: () -> DeviceTilt = { DeviceTilt() }
+) {
     val extendedColors = LayeredJigsawTheme.extendedColors
-    val cardBorder = rememberLevelTileBorder(tile = tile)
+    val cardBorder = levelTileBorderFor(tile = tile)
+    val isGoldCard = tile.isUnlocked && tile.earnedStars >= STAR_COUNT
     val cardScale by animateFloatAsState(
         targetValue = if (tile.isNewlyUnlocked) UNLOCK_PULSE_SCALE else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
@@ -60,6 +67,7 @@ fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = 
                 scaleY = cardScale
             }
             .clip(MaterialTheme.shapes.medium)
+            .goldFoilTiltBorder(enabled = isGoldCard, tiltProvider = tiltProvider)
             .clickable(enabled = tile.isUnlocked, onClick = onClick),
         shape = MaterialTheme.shapes.medium,
         colors = CardDefaults.cardColors(
@@ -74,7 +82,7 @@ fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = 
                 .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            LevelTileArtwork(tile = tile)
+            LevelTileArtwork(tile = tile, tiltProvider = tiltProvider)
 
             Spacer(modifier = Modifier.height(10.dp))
 

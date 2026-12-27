@@ -1,11 +1,5 @@
 package com.layeredjigsaw.app.presentation.gallery
 
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -21,24 +15,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.layeredjigsaw.app.R
 import com.layeredjigsaw.app.core.ui.AssetImage
+import com.layeredjigsaw.app.core.ui.effects.DeviceTilt
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 private const val TILE_IMAGE_ASPECT_RATIO = 0.72f
 private const val SILVER_STARS = 2
@@ -47,46 +40,37 @@ private const val EMPTY_CANVAS_ALPHA = 0.84f
 private const val FULL_ALPHA = 1f
 private const val STAMP_BG_ALPHA = 0.88f
 private const val SILVER_TRIM_ALPHA = 0.6f
-private const val GOLD_FOIL_SWEEP_MS = 3_600
-private const val GOLD_FOIL_SPAN = 640f
-private const val PARALLAX_CYCLE_MS = 7_200
-private const val PARALLAX_PHASE_STEP_RAD = 1.1f
-private const val BACK_LAYER_SCALE = 1.05f
-private const val MIDDLE_LAYER_SCALE = 1.08f
+private const val BACK_LAYER_SCALE = 1.08f
+private const val MIDDLE_LAYER_SCALE = 1.03f
 private const val FRONT_LAYER_SCALE = 1.12f
-private const val BACK_SWAY_X_DP = 1.5f
-private const val BACK_SWAY_Y_DP = 0.8f
-private const val MIDDLE_SWAY_X_DP = 4f
-private const val MIDDLE_SWAY_Y_DP = 2f
-private const val FRONT_SWAY_X_DP = 6.5f
-private const val FRONT_SWAY_Y_DP = 3.5f
-private const val FULL_CIRCLE_RAD = (2.0 * PI).toFloat()
+private const val BACK_PARALLAX_X_DP = -3.2f
+private const val BACK_PARALLAX_Y_DP = -2.4f
+private const val MIDDLE_PARALLAX_X_DP = 0.6f
+private const val MIDDLE_PARALLAX_Y_DP = 0.5f
+private const val FRONT_PARALLAX_X_DP = 5.5f
+private const val FRONT_PARALLAX_Y_DP = 4f
+private const val FOIL_CENTER_RATIO = 0.5f
+private const val FOIL_SHIFT_RATIO = 0.65f
+private const val FOIL_BAND_RATIO = 0.45f
+private const val FOIL_STROKE_DP = 3.6f
 
 private val TileGoldFoilBright = Color(0xFFFFF0B8)
 private val LivingBadgeContainer = Color(0xFF9E6B24)
 
-@Composable
-internal fun rememberLevelTileBorder(tile: LevelTileUiModel): BorderStroke {
-    val extendedColors = LayeredJigsawTheme.extendedColors
-    if (tile.isUnlocked && tile.earnedStars >= GOLD_STARS) {
-        val transition = rememberInfiniteTransition(label = "tileGoldFoil_${tile.id}")
-        val shift by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = GOLD_FOIL_SPAN,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = GOLD_FOIL_SWEEP_MS, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "tileGoldFoilShift_${tile.id}"
-        )
-        val brush = Brush.linearGradient(
-            colors = listOf(extendedColors.rankGold, TileGoldFoilBright, extendedColors.rankGold),
-            start = Offset(shift - GOLD_FOIL_SPAN / 2f, 0f),
-            end = Offset(shift, GOLD_FOIL_SPAN / 2f)
-        )
-        return BorderStroke(width = 2.dp, brush = brush)
-    }
+private data class ParallaxPlane(
+    val scale: Float,
+    val travelXDp: Float,
+    val travelYDp: Float
+)
 
+private val BackPlane = ParallaxPlane(BACK_LAYER_SCALE, BACK_PARALLAX_X_DP, BACK_PARALLAX_Y_DP)
+private val MiddlePlane = ParallaxPlane(MIDDLE_LAYER_SCALE, MIDDLE_PARALLAX_X_DP, MIDDLE_PARALLAX_Y_DP)
+private val FrontPlane = ParallaxPlane(FRONT_LAYER_SCALE, FRONT_PARALLAX_X_DP, FRONT_PARALLAX_Y_DP)
+
+@Composable
+internal fun levelTileBorderFor(tile: LevelTileUiModel): BorderStroke? {
+    if (tile.isUnlocked && tile.earnedStars >= GOLD_STARS) return null
+    val extendedColors = LayeredJigsawTheme.extendedColors
     val strokeWidth = when {
         tile.isNewlyUnlocked -> 1.8.dp
         tile.isUnlocked && tile.earnedStars == SILVER_STARS -> 1.5.dp
@@ -101,7 +85,31 @@ internal fun rememberLevelTileBorder(tile: LevelTileUiModel): BorderStroke {
 }
 
 @Composable
-internal fun LevelTileArtwork(tile: LevelTileUiModel) {
+internal fun Modifier.goldFoilTiltBorder(enabled: Boolean, tiltProvider: () -> DeviceTilt): Modifier {
+    if (!enabled) return this
+    val goldColor = LayeredJigsawTheme.extendedColors.rankGold
+    val cardShape = MaterialTheme.shapes.medium
+    return drawWithContent {
+        drawContent()
+        val tilt = tiltProvider()
+        val shiftX = size.width * (FOIL_CENTER_RATIO + tilt.tiltX * FOIL_SHIFT_RATIO)
+        val shiftY = size.height * (FOIL_CENTER_RATIO + tilt.tiltY * FOIL_SHIFT_RATIO)
+        val band = size.minDimension * FOIL_BAND_RATIO
+        val brush = Brush.linearGradient(
+            colors = listOf(goldColor, TileGoldFoilBright, goldColor),
+            start = Offset(shiftX - band, shiftY - band),
+            end = Offset(shiftX + band, shiftY + band)
+        )
+        drawOutline(
+            outline = cardShape.createOutline(size, layoutDirection, this),
+            brush = brush,
+            style = Stroke(width = FOIL_STROKE_DP.dp.toPx())
+        )
+    }
+}
+
+@Composable
+internal fun LevelTileArtwork(tile: LevelTileUiModel, tiltProvider: () -> DeviceTilt) {
     val extendedColors = LayeredJigsawTheme.extendedColors
     val silverTrim = if (tile.isUnlocked && tile.earnedStars == SILVER_STARS) {
         Modifier.border(
@@ -129,7 +137,7 @@ internal fun LevelTileArtwork(tile: LevelTileUiModel) {
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(32.dp)
             )
-            tile.earnedStars >= GOLD_STARS -> LivingParallaxLayers(tile = tile)
+            tile.earnedStars >= GOLD_STARS -> TiltParallaxLayers(tile = tile, tiltProvider = tiltProvider)
             else -> StaticProgressiveLayers(tile = tile)
         }
 
@@ -178,62 +186,44 @@ private fun StaticProgressiveLayers(tile: LevelTileUiModel) {
 }
 
 @Composable
-private fun LivingParallaxLayers(tile: LevelTileUiModel) {
-    val transition = rememberInfiniteTransition(label = "tileParallax_${tile.id}")
-    val phase by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = FULL_CIRCLE_RAD,
-        animationSpec = infiniteRepeatable(
-            animation = tween(durationMillis = PARALLAX_CYCLE_MS, easing = LinearEasing),
-            repeatMode = RepeatMode.Restart
-        ),
-        label = "tileParallaxPhase_${tile.id}"
-    )
-
-    val angle = (phase + tile.orderIndex * PARALLAX_PHASE_STEP_RAD).toDouble()
-    val swayX = sin(angle).toFloat()
-    val swayY = cos(angle * 2.0).toFloat()
-
-    ParallaxLayerImage(
+private fun TiltParallaxLayers(tile: LevelTileUiModel, tiltProvider: () -> DeviceTilt) {
+    // True stereoscopic window parallax around the focal midground subject:
+    // background recedes opposite to tilt, midground stays anchored, foreground glides toward the viewer.
+    TiltParallaxLayer(
         assetPath = tile.previewAsset,
         contentDescription = tile.title,
         showPlaceholder = true,
-        scale = BACK_LAYER_SCALE,
-        offsetXDp = swayX * BACK_SWAY_X_DP,
-        offsetYDp = swayY * BACK_SWAY_Y_DP
+        plane = BackPlane,
+        tiltProvider = tiltProvider
     )
     if (tile.middleLayerAsset.isNotBlank()) {
-        ParallaxLayerImage(
+        TiltParallaxLayer(
             assetPath = tile.middleLayerAsset,
             contentDescription = null,
             showPlaceholder = false,
-            scale = MIDDLE_LAYER_SCALE,
-            offsetXDp = swayX * MIDDLE_SWAY_X_DP,
-            offsetYDp = swayY * MIDDLE_SWAY_Y_DP
+            plane = MiddlePlane,
+            tiltProvider = tiltProvider
         )
     }
     if (tile.frontLayerAsset.isNotBlank()) {
-        ParallaxLayerImage(
+        TiltParallaxLayer(
             assetPath = tile.frontLayerAsset,
             contentDescription = null,
             showPlaceholder = false,
-            scale = FRONT_LAYER_SCALE,
-            offsetXDp = swayX * FRONT_SWAY_X_DP,
-            offsetYDp = swayY * FRONT_SWAY_Y_DP
+            plane = FrontPlane,
+            tiltProvider = tiltProvider
         )
     }
 }
 
 @Composable
-private fun ParallaxLayerImage(
+private fun TiltParallaxLayer(
     assetPath: String,
     contentDescription: String?,
     showPlaceholder: Boolean,
-    scale: Float,
-    offsetXDp: Float,
-    offsetYDp: Float
+    plane: ParallaxPlane,
+    tiltProvider: () -> DeviceTilt
 ) {
-    val density = LocalDensity.current
     AssetImage(
         assetPath = assetPath,
         contentDescription = contentDescription,
@@ -241,10 +231,11 @@ private fun ParallaxLayerImage(
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-                translationX = with(density) { offsetXDp.dp.toPx() }
-                translationY = with(density) { offsetYDp.dp.toPx() }
+                val tilt = tiltProvider()
+                scaleX = plane.scale
+                scaleY = plane.scale
+                translationX = (tilt.tiltX * plane.travelXDp).dp.toPx()
+                translationY = (tilt.tiltY * plane.travelYDp).dp.toPx()
             }
     )
 }

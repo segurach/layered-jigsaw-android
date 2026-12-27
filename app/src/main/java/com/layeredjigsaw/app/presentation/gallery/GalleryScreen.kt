@@ -32,12 +32,14 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.layeredjigsaw.app.R
 import com.layeredjigsaw.app.core.ui.effects.PaperGrainOverlay
+import com.layeredjigsaw.app.core.ui.effects.rememberDeviceTilt
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.domain.model.DifficultyRank
 import kotlinx.coroutines.delay
 
 private const val REWARD_CONSUME_DELAY_MS = 1_400L
 private const val GALLERY_COLUMNS = 2
+private const val GOLD_STAR_THRESHOLD = 3
 
 @Composable
 fun GalleryScreen(
@@ -48,6 +50,8 @@ fun GalleryScreen(
     modifier: Modifier = Modifier
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
+    val hasGoldArtwork = state.levels.any { it.isUnlocked && it.earnedStars >= GOLD_STAR_THRESHOLD }
+    val deviceTiltState = rememberDeviceTilt(enabled = hasGoldArtwork)
 
     LaunchedEffect(viewModel) {
         viewModel.events.collect { event ->
@@ -103,7 +107,8 @@ fun GalleryScreen(
                         items(items = state.levels, key = { it.id }) { tile ->
                             LevelTile(
                                 tile = tile,
-                                onClick = { viewModel.handleIntent(GalleryIntent.SelectLevel(tile.id)) }
+                                onClick = { viewModel.handleIntent(GalleryIntent.SelectLevel(tile.id)) },
+                                tiltProvider = { deviceTiltState.value }
                             )
                         }
                     }
