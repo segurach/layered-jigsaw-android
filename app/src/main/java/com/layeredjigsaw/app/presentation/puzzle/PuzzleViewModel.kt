@@ -251,7 +251,6 @@ class PuzzleViewModel(
         dragStartPositions = emptyMap()
         if (clusterId == null || puzzle == null || activeLayer == null) return
 
-        _state.update { it.copy(draggedClusterId = null) }
         val snapRatio = SnapAndClusterUseCase.snapThresholdRatioFor(rank)
         val dropResult = useCases.snapAndCluster.dropCluster(
             layer = activeLayer,
@@ -283,7 +282,10 @@ class PuzzleViewModel(
     ) {
         val anchor = activeLayer.pieces.firstOrNull { it.clusterId == clusterId && it.id in startPositions }
         val startPos = anchor?.let { startPositions[it.id] }
-        if (anchor == null || startPos == null) return
+        if (anchor == null || startPos == null) {
+            _state.update { it.copy(draggedClusterId = null) }
+            return
+        }
 
         val visualOffset = anchor.currentPosition - startPos
         val restoredLayer = activeLayer.copy(
@@ -304,6 +306,7 @@ class PuzzleViewModel(
         )
         _state.update { state ->
             state.copy(
+                draggedClusterId = null,
                 puzzle = currentPuzzle.copy(layers = updatedLayers),
                 rejectionBounces = (state.rejectionBounces.filterNot { it.clusterId == clusterId } + bounce)
                     .takeLast(MAX_ACTIVE_BOUNCES)
@@ -314,26 +317,12 @@ class PuzzleViewModel(
 
     private fun applyDropResult(currentPuzzle: GeneratedPuzzle, dropResult: DropResult) {
         val validation = useCases.validateLayer(currentPuzzle, dropResult.layer)
-        val newBursts = if (dropResult.snappedToTarget) {
-            val now = clockMillis()
-            val halfW = dropResult.layer.pieceWidth / 2f
-            val halfH = dropResult.layer.pieceHeight / 2f
-            dropResult.layer.pieces
-                .filter { it.id in dropResult.lockedPieceIds }
-                .map { piece ->
-                    SnapBurst(
-                        id = nextBurstId++,
-                        center = BoardPoint(piece.targetPosition.x + halfW, piece.targetPosition.y + halfH),
-                        createdAtMillis = now
-                    )
-                }
-        } else {
-            emptyList()
-        }
+        val newBursts = buildDropBursts(dropResult)
 
         _state.update { state ->
             val aimResolved = state.aimPieceId != null && state.aimPieceId in dropResult.lockedPieceIds
             state.copy(
+                draggedClusterId = null,
                 puzzle = validation.puzzle,
                 aimActive = if (aimResolved) false else state.aimActive,
                 aimPieceId = if (aimResolved) null else state.aimPieceId,
@@ -357,6 +346,37 @@ class PuzzleViewModel(
                 revealHudTemporarily()
             }
             scheduleAutoSave()
+        }
+    }
+
+    private fun buildDropBursts(dropResult: DropResult): List<SnapBurst> {
+        val now = clockMillis()
+        val halfW = dropResult.layer.pieceWidth / 2f
+        val halfH = dropResult.layer.pieceHeight / 2f
+        return when {
+            dropResult.snappedToTarget ->
+                dropResult.layer.pieces
+                    .filter { it.id in dropResult.lockedPieceIds }
+                    .map { piece ->
+                        SnapBurst(
+                            id = nextBurstId++,
+                            center = BoardPoint(piece.targetPosition.x + halfW, piece.targetPosition.y + halfH),
+                            createdAtMillis = now
+                        )
+                    }
+            dropResult.mergedClusterIds.isNotEmpty() -> {
+                val mergedPieces = dropResult.layer.pieces.filter {
+                    it.clusterId in dropResult.mergedClusterIds && it.location == PieceLocation.ON_BOARD
+                }
+                if (mergedPieces.isEmpty()) {
+                    emptyList()
+                } else {
+                    val centerX = mergedPieces.map { it.currentPosition.x + halfW }.average().toFloat()
+                    val centerY = mergedPieces.map { it.currentPosition.y + halfH }.average().toFloat()
+                    listOf(SnapBurst(id = nextBurstId++, center = BoardPoint(centerX, centerY), createdAtMillis = now))
+                }
+            }
+            else -> emptyList()
         }
     }
 

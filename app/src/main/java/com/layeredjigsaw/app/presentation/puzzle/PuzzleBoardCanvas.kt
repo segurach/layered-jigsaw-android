@@ -70,7 +70,8 @@ fun PuzzleBoardCanvas(
     onDoubleTapBoard: (BoardPoint) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val latestState by rememberUpdatedState(state)
+    val stateHolder = rememberUpdatedState(state)
+    val doubleTapCallback = rememberUpdatedState(onDoubleTapBoard)
     val boardMatColor = MaterialTheme.colorScheme.surface
     val gridLineColor = MaterialTheme.colorScheme.outline
     val focusVeilColor = if (isSystemInDarkTheme()) FocusVeilDark else FocusVeilLight
@@ -98,27 +99,28 @@ fun PuzzleBoardCanvas(
             .pointerInput(camera) {
                 detectTapGestures(
                     onDoubleTap = { screenPoint ->
-                        onDoubleTapBoard(camera.screenToBoard(screenPoint))
+                        doubleTapCallback.value(camera.screenToBoard(screenPoint))
                     }
                 )
             }
             .puzzleBoardGestures(
                 camera = camera,
-                stateProvider = { latestState },
+                stateProvider = { stateHolder.value },
                 onStartDragCluster = onStartDragCluster,
                 onMoveDraggedCluster = onMoveDraggedCluster,
                 onEndDragCluster = onEndDragCluster
             )
     ) {
-        val puzzle = state.puzzle ?: return@Canvas
+        val currentState = stateHolder.value
+        val puzzle = currentState.puzzle ?: return@Canvas
         withTransform({
             translate(left = camera.offset.x, top = camera.offset.y)
             scale(scaleX = camera.scale, scaleY = camera.scale, pivot = Offset.Zero)
         }) {
             val activeLayer = puzzle.layers[puzzle.activeLayer]
             drawBoardFrame(
-                boardWidth = state.boardWidth,
-                boardHeight = state.boardHeight,
+                boardWidth = currentState.boardWidth,
+                boardHeight = currentState.boardHeight,
                 activeLayer = activeLayer,
                 matColor = boardMatColor,
                 gridColor = gridLineColor
@@ -126,15 +128,15 @@ fun PuzzleBoardCanvas(
             drawCompletedLayers(
                 puzzle = puzzle,
                 layerBitmaps = layerBitmaps,
-                boardWidth = state.boardWidth,
-                boardHeight = state.boardHeight,
+                boardWidth = currentState.boardWidth,
+                boardHeight = currentState.boardHeight,
                 focusVeilColor = focusVeilColor
             )
             drawActiveLayerSlots(activeLayer)
-            val bounceOffsets = computeBounceOffsets(state.rejectionBounces, frameClockMillis)
-            drawActiveLayer(state, puzzle, layerBitmaps[puzzle.activeLayer], bounceOffsets)
-            activeLayer?.let { drawRejectionHalos(state.rejectionBounces, it, bounceOffsets, frameClockMillis) }
-            drawSnapBursts(state.snapBursts, frameClockMillis)
+            val bounceOffsets = computeBounceOffsets(currentState.rejectionBounces, frameClockMillis)
+            drawActiveLayer(currentState, puzzle, layerBitmaps[puzzle.activeLayer], bounceOffsets)
+            activeLayer?.let { drawRejectionHalos(currentState.rejectionBounces, it, bounceOffsets, frameClockMillis) }
+            drawSnapBursts(currentState.snapBursts, frameClockMillis)
         }
     }
 }
