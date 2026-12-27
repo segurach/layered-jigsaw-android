@@ -8,6 +8,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.produceState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.DefaultAlpha
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
@@ -20,7 +21,9 @@ fun AssetImage(
     assetPath: String,
     contentDescription: String?,
     modifier: Modifier = Modifier,
-    contentScale: ContentScale = ContentScale.Crop
+    contentScale: ContentScale = ContentScale.Crop,
+    alpha: Float = DefaultAlpha,
+    showPlaceholder: Boolean = true
 ) {
     val context = LocalContext.current
     val bitmapState = produceState<ImageBitmap?>(initialValue = null, key1 = assetPath) {
@@ -43,9 +46,10 @@ fun AssetImage(
             bitmap = imageBitmap,
             contentDescription = contentDescription,
             modifier = modifier,
-            contentScale = contentScale
+            contentScale = contentScale,
+            alpha = alpha
         )
-    } else {
+    } else if (showPlaceholder) {
         Box(modifier = modifier.background(MaterialTheme.colorScheme.surfaceVariant))
     }
 }

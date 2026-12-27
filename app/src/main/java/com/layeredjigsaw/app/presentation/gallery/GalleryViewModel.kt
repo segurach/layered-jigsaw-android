@@ -74,6 +74,8 @@ class GalleryViewModel(
                             orderIndex = level.orderIndex,
                             title = level.title,
                             previewAsset = level.backLayerAsset,
+                            middleLayerAsset = level.middleLayerAsset,
+                            frontLayerAsset = level.frontLayerAsset,
                             isUnlocked = unlock?.isUnlocked ?: false,
                             isSecret = level.isSecret,
                             earnedStars = unlock?.earnedStars ?: 0,

@@ -35,6 +35,7 @@
     <string name="gallery_unlock_secret_6_hint">Obtenez 3 étoiles sur les tableaux 1 à 5</string>
     <string name="gallery_choose_rank">Choisir la difficulté</string>
     <string name="gallery_watch_museum">Revoir en Mode Musée</string>
+    <string name="gallery_living_artwork_badge">Souvenir animé débloqué</string>
 
     <string name="rank_bronze_title">Bronze</string>
     <string name="rank_bronze_grid">Grille 3 × 3</string>

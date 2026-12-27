@@ -63,6 +63,9 @@ class GalleryViewModelTest {
         assertThat(state.isLoading).isFalse()
         assertThat(state.levels[0].isUnlocked).isTrue()
         assertThat(state.levels[0].newlyEarnedStars).isEqualTo(1)
+        assertThat(state.levels[0].previewAsset).isEqualTo("puzzles/artist/level_01_back.webp")
+        assertThat(state.levels[0].middleLayerAsset).isEqualTo("puzzles/artist/level_01_middle.webp")
+        assertThat(state.levels[0].frontLayerAsset).isEqualTo("puzzles/artist/level_01_front.webp")
         assertThat(state.levels[1].isUnlocked).isTrue()
         assertThat(state.levels[1].isNewlyUnlocked).isTrue()
         assertThat(state.levels[2].isUnlocked).isFalse()
@@ -116,8 +119,8 @@ class GalleryViewModelTest {
                 themeColorHex = "#F9F7F2",
                 uiColorHex = "#3F3F3F",
                 backLayerAsset = "puzzles/artist/level_01_back.webp",
-                middleLayerAsset = "",
-                frontLayerAsset = "",
+                middleLayerAsset = "puzzles/artist/level_01_middle.webp",
+                frontLayerAsset = "puzzles/artist/level_01_front.webp",
                 museumVideoAsset = "videos/artist_level_01.mp4",
                 musicBackAsset = null,
                 musicMiddleAsset = null,

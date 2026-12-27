@@ -9,6 +9,8 @@ data class LevelTileUiModel(
     val orderIndex: Int,
     val title: String,
     val previewAsset: String,
+    val middleLayerAsset: String = "",
+    val frontLayerAsset: String = "",
     val isUnlocked: Boolean,
     val isSecret: Boolean,
     val earnedStars: Int,

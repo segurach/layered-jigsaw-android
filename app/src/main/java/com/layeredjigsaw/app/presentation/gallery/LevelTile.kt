@@ -3,16 +3,11 @@ package com.layeredjigsaw.app.presentation.gallery
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -21,7 +16,6 @@ import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -40,12 +34,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.layeredjigsaw.app.R
-import com.layeredjigsaw.app.core.ui.AssetImage
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
 import com.layeredjigsaw.app.domain.model.UnlockRule
 import kotlinx.coroutines.delay
 
-private const val TILE_IMAGE_ASPECT_RATIO = 0.72f
 private const val STAR_COUNT = 3
 private const val STAR_CASCADE_DELAY_MS = 180L
 private const val UNLOCK_PULSE_SCALE = 1.04f
@@ -53,6 +45,7 @@ private const val UNLOCK_PULSE_SCALE = 1.04f
 @Composable
 fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val extendedColors = LayeredJigsawTheme.extendedColors
+    val cardBorder = rememberLevelTileBorder(tile = tile)
     val cardScale by animateFloatAsState(
         targetValue = if (tile.isNewlyUnlocked) UNLOCK_PULSE_SCALE else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy),
@@ -72,14 +65,7 @@ fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = 
         colors = CardDefaults.cardColors(
             containerColor = if (tile.isUnlocked) extendedColors.paperCard else extendedColors.paperIvory
         ),
-        border = BorderStroke(
-            width = if (tile.isNewlyUnlocked || tile.earnedStars >= STAR_COUNT) 1.8.dp else 1.dp,
-            color = if (tile.isNewlyUnlocked || tile.earnedStars >= STAR_COUNT) {
-                extendedColors.rankGold
-            } else {
-                MaterialTheme.colorScheme.outline
-            }
-        ),
+        border = cardBorder,
         elevation = CardDefaults.cardElevation(defaultElevation = if (tile.isUnlocked) 3.dp else 0.dp)
     ) {
         Column(
@@ -88,7 +74,7 @@ fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = 
                 .padding(10.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            LevelTileThumbnail(tile = tile)
+            LevelTileArtwork(tile = tile)
 
             Spacer(modifier = Modifier.height(10.dp))
 
@@ -125,51 +111,6 @@ fun LevelTile(tile: LevelTileUiModel, onClick: () -> Unit, modifier: Modifier = 
                     overflow = TextOverflow.Ellipsis
                 )
             }
-        }
-    }
-}
-
-@Composable
-private fun LevelTileThumbnail(tile: LevelTileUiModel) {
-    val extendedColors = LayeredJigsawTheme.extendedColors
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .aspectRatio(TILE_IMAGE_ASPECT_RATIO)
-            .clip(MaterialTheme.shapes.small)
-            .background(extendedColors.paperParchment),
-        contentAlignment = Alignment.Center
-    ) {
-        if (tile.isUnlocked) {
-            AssetImage(
-                assetPath = tile.previewAsset,
-                contentDescription = tile.title,
-                modifier = Modifier.fillMaxSize()
-            )
-        } else {
-            Icon(
-                painter = painterResource(id = R.drawable.ic_hud_lock),
-                contentDescription = stringResource(id = R.string.gallery_secret_level_locked),
-                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.size(32.dp)
-            )
-        }
-
-        // Travel passport-style step stamp ("01", "02"...)
-        Surface(
-            modifier = Modifier
-                .align(Alignment.TopStart)
-                .padding(6.dp),
-            shape = MaterialTheme.shapes.extraSmall,
-            color = extendedColors.paperCard.copy(alpha = 0.88f),
-            border = BorderStroke(0.8.dp, MaterialTheme.colorScheme.outline)
-        ) {
-            Text(
-                text = tile.orderIndex.toString().padStart(2, '0'),
-                style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
-            )
         }
     }
 }
