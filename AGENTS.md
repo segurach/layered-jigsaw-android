@@ -9,7 +9,7 @@ Ce document est la **constitution technique** du projet **Layered Jigsaw** (Andr
 - **Langage :** Kotlin (strict, zéro `!!` non justifié, zéro cast aveugle `as`).
 - **UI :** Jetpack Compose + Material Design 3 + `Canvas` Compose pour le plateau de puzzle 2D.
 - **Architecture :** Clean Architecture (`domain` / `data` / `presentation`) + MVI strict (`UiState`, `UiIntent`, `UiEvent`).
-- **SDK Android :** `minSdk = 26` (Android 8.0+), `targetSdk = 35`, `compileSdk = 35`.
+- **SDK Android :** `minSdk = 26` (Android 8.0+), `targetSdk = 36`, `compileSdk = 36`.
 - **Vidéo (Mode Musée) :** AndroidX Media3 (`ExoPlayer`) avec `.mp4` natif (décodage matériel).
 - **Audio adaptatif :** `SoundPool` (SFX courts avec variation de pitch) + `ExoPlayer` / `MediaPlayer` synchronisés pour les 3 couches musicales.
 - **Persistance :** Jetpack DataStore (Preferences / Proto) ou Room avec validation stricte aux frontières.

@@ -1,7 +1,7 @@
 # État du Projet — Layered Jigsaw (Android Natif)
 
 **Dernière mise à jour :** 2026-12-27
-**Version :** `1.0.0` (`versionCode = 1`)
+**Version :** `1.0.0` (`versionCode = 2`)
 **Phase en cours :** Release `v1.0.0` — Déploiement piste **Tests internes** Google Play Console
 
 ---
@@ -23,5 +23,5 @@
 
 - **Emplacement :** `d:\Work\Android\layered-jigsaw-android` (dépôt Godot `d:\Work\Android\layered-Jigsaw` conservé intact en référence).
 - **Stack :** Kotlin + Jetpack Compose (Material 3) + Clean Architecture + MVI + Media3 (`ExoPlayer`).
-- **Cibles SDK :** `minSdk = 26` (Android 8.0+), `targetSdk = 35`, `compileSdk = 35`.
+- **Cibles SDK :** `minSdk = 26` (Android 8.0+), `targetSdk = 36`, `compileSdk = 36`.
 - **Identifiant Play Store :** `com.kryssdev.layeredjigsaw` (`applicationIdSuffix = ".dev"` en debug, `versionName = "1.0.0"`).
