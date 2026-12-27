@@ -77,6 +77,8 @@ data class SavedPuzzleSession(
     val activeLayer: LayerId,
     val ghostCharges: Int,
     val aimCharges: Int,
+    val ghostRechargesUsed: Int = 0,
+    val aimRechargesUsed: Int = 0,
     val autoZoomEnabled: Boolean,
     val placedPieces: List<SavedPieceState>
 )

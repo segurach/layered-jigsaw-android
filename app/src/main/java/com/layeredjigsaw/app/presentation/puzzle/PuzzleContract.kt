@@ -7,6 +7,8 @@ import com.layeredjigsaw.app.domain.model.DifficultyRank
 import com.layeredjigsaw.app.domain.model.GeneratedPuzzle
 import com.layeredjigsaw.app.domain.model.LayerId
 import com.layeredjigsaw.app.domain.model.LevelDefinition
+import com.layeredjigsaw.app.domain.policy.AssistQuotaPolicy
+import com.layeredjigsaw.app.domain.policy.AssistType
 
 data class SnapBurst(
     val id: Long,
@@ -30,11 +32,15 @@ data class PuzzleState(
     val draggedClusterId: String? = null,
     val lastTouchedPieceId: String? = null,
     val ghostActive: Boolean = false,
-    val ghostCharges: Int = DEFAULT_ASSIST_CHARGES,
+    val ghostCharges: Int = AssistQuotaPolicy.initialCharges(AssistType.GHOST, DifficultyRank.BRONZE),
+    val ghostRechargesUsed: Int = 0,
     val aimActive: Boolean = false,
     val aimPieceId: String? = null,
     val aimHighlightDeck: Boolean = false,
-    val aimCharges: Int = DEFAULT_ASSIST_CHARGES,
+    val aimCharges: Int = AssistQuotaPolicy.initialCharges(AssistType.AIM, DifficultyRank.BRONZE),
+    val aimRechargesUsed: Int = 0,
+    val pendingRechargePlacement: AdPlacement? = null,
+    val isLoadingRewardedAd: Boolean = false,
     val hudLocked: Boolean = false,
     val hudVisible: Boolean = true,
     val revealedLayerBanner: LayerId? = null,
@@ -42,9 +48,14 @@ data class PuzzleState(
     val snapBursts: List<SnapBurst> = emptyList(),
     val rejectionBounces: List<RejectionBounce> = emptyList()
 ) {
+    val canRechargeGhost: Boolean
+        get() = AssistQuotaPolicy.canRecharge(AssistType.GHOST, ghostCharges, ghostRechargesUsed)
+
+    val canRechargeAim: Boolean
+        get() = AssistQuotaPolicy.canRecharge(AssistType.AIM, aimCharges, aimRechargesUsed)
+
     companion object {
         const val DEFAULT_BOARD_SIZE = 900f
-        const val DEFAULT_ASSIST_CHARGES = 3
     }
 }
 
@@ -65,6 +76,8 @@ sealed interface PuzzleIntent {
     data object EndDragCluster : PuzzleIntent
     data object TriggerGhost : PuzzleIntent
     data object TriggerAim : PuzzleIntent
+    data class RequestRechargeAssist(val placement: AdPlacement) : PuzzleIntent
+    data object DismissRechargeDialog : PuzzleIntent
     data class RechargeAssist(val placement: AdPlacement) : PuzzleIntent
     data object ResetCameraView : PuzzleIntent
     data object ToggleHudLock : PuzzleIntent
@@ -82,6 +95,7 @@ sealed interface PuzzleEvent {
     data object HapticReject : PuzzleEvent
     data object LayerCompleted : PuzzleEvent
     data object ResetCameraView : PuzzleEvent
+    data object ShowAdUnavailable : PuzzleEvent
     data class FocusCameraOnPoint(val boardPoint: BoardPoint) : PuzzleEvent
     data class NavigateToMuseum(val levelId: String, val rank: DifficultyRank) : PuzzleEvent
     data object NavigateBack : PuzzleEvent

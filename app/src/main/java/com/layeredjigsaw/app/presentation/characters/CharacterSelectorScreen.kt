@@ -49,11 +49,14 @@ import kotlin.math.absoluteValue
 private const val MIN_PAGE_SCALE = 0.88f
 private const val MIN_PAGE_ALPHA = 0.65f
 
+@Suppress("LongParameterList")
 @Composable
 fun CharacterSelectorScreen(
     viewModel: CharacterSelectorViewModel,
     isMuted: Boolean,
     showTutorialInitially: Boolean,
+    showPrivacyOptions: Boolean = false,
+    onOpenPrivacyOptions: () -> Unit = {},
     onToggleMute: () -> Unit,
     onTutorialDismissed: () -> Unit,
     onNavigateToGallery: (String) -> Unit,
@@ -73,15 +76,12 @@ fun CharacterSelectorScreen(
         }
     }
 
-    LaunchedEffect(viewModel) {
-        viewModel.events.collect { event ->
-            when (event) {
-                is CharacterSelectorEvent.NavigateToGallery -> onNavigateToGallery(event.characterId)
-                is CharacterSelectorEvent.NavigateToPuzzle -> onNavigateToPuzzle(event.levelId, event.rank)
-                CharacterSelectorEvent.NavigateToDiagnostics -> onNavigateToDiagnostics()
-            }
-        }
-    }
+    CharacterSelectorEventsEffect(
+        viewModel = viewModel,
+        onNavigateToGallery = onNavigateToGallery,
+        onNavigateToPuzzle = onNavigateToPuzzle,
+        onNavigateToDiagnostics = onNavigateToDiagnostics
+    )
 
     Scaffold(
         modifier = modifier.fillMaxSize(),
@@ -133,16 +133,58 @@ fun CharacterSelectorScreen(
         }
     }
 
+    CharacterSelectorSheets(
+        showCredits = showCredits,
+        showTutorial = showTutorial,
+        showPrivacyOptions = showPrivacyOptions,
+        onOpenPrivacyOptions = {
+            showCredits = false
+            onOpenPrivacyOptions()
+        },
+        onDismissCredits = { showCredits = false },
+        onDismissTutorial = {
+            showTutorial = false
+            onTutorialDismissed()
+        }
+    )
+}
+
+@Composable
+private fun CharacterSelectorEventsEffect(
+    viewModel: CharacterSelectorViewModel,
+    onNavigateToGallery: (String) -> Unit,
+    onNavigateToPuzzle: (String, DifficultyRank) -> Unit,
+    onNavigateToDiagnostics: () -> Unit
+) {
+    LaunchedEffect(viewModel) {
+        viewModel.events.collect { event ->
+            when (event) {
+                is CharacterSelectorEvent.NavigateToGallery -> onNavigateToGallery(event.characterId)
+                is CharacterSelectorEvent.NavigateToPuzzle -> onNavigateToPuzzle(event.levelId, event.rank)
+                CharacterSelectorEvent.NavigateToDiagnostics -> onNavigateToDiagnostics()
+            }
+        }
+    }
+}
+
+@Composable
+private fun CharacterSelectorSheets(
+    showCredits: Boolean,
+    showTutorial: Boolean,
+    showPrivacyOptions: Boolean,
+    onOpenPrivacyOptions: () -> Unit,
+    onDismissCredits: () -> Unit,
+    onDismissTutorial: () -> Unit
+) {
     if (showCredits) {
-        CreditsBottomSheet(onDismiss = { showCredits = false })
+        CreditsBottomSheet(
+            showPrivacyOptions = showPrivacyOptions,
+            onOpenPrivacyOptions = onOpenPrivacyOptions,
+            onDismiss = onDismissCredits
+        )
     }
     if (showTutorial) {
-        HowToPlayBottomSheet(
-            onDismiss = {
-                showTutorial = false
-                onTutorialDismissed()
-            }
-        )
+        HowToPlayBottomSheet(onDismiss = onDismissTutorial)
     }
 }
 

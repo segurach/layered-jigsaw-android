@@ -67,6 +67,8 @@ class DataStoreSessionRepository(
             activeLayer = activeLayer,
             ghostCharges = dto.ghostCharges.coerceAtLeast(0),
             aimCharges = dto.aimCharges.coerceAtLeast(0),
+            ghostRechargesUsed = dto.ghostRechargesUsed.coerceAtLeast(0),
+            aimRechargesUsed = dto.aimRechargesUsed.coerceAtLeast(0),
             autoZoomEnabled = dto.autoZoomEnabled,
             placedPieces = pieces
         )
@@ -80,6 +82,8 @@ class DataStoreSessionRepository(
             activeLayer = session.activeLayer.name,
             ghostCharges = session.ghostCharges.coerceAtLeast(0),
             aimCharges = session.aimCharges.coerceAtLeast(0),
+            ghostRechargesUsed = session.ghostRechargesUsed.coerceAtLeast(0),
+            aimRechargesUsed = session.aimRechargesUsed.coerceAtLeast(0),
             autoZoomEnabled = session.autoZoomEnabled,
             placedPieces = session.placedPieces.map { piece ->
                 SavedPieceDto(
@@ -100,8 +104,10 @@ class DataStoreSessionRepository(
         val rank: String,
         val seed: Long,
         val activeLayer: String,
-        val ghostCharges: Int = 3,
-        val aimCharges: Int = 3,
+        val ghostCharges: Int = 2,
+        val aimCharges: Int = 1,
+        val ghostRechargesUsed: Int = 0,
+        val aimRechargesUsed: Int = 0,
         val autoZoomEnabled: Boolean = false,
         val placedPieces: List<SavedPieceDto> = emptyList()
     )

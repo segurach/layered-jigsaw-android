@@ -5,8 +5,10 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.preferencesDataStore
 import com.layeredjigsaw.app.BuildConfig
-import com.layeredjigsaw.app.core.ads.AdMobRewardedAdServiceStub
-import com.layeredjigsaw.app.core.ads.FakeRewardedAdService
+import com.layeredjigsaw.app.core.ads.AdConsentManager
+import com.layeredjigsaw.app.core.ads.AdMobAdManager
+import com.layeredjigsaw.app.core.ads.AdPacingTracker
+import com.layeredjigsaw.app.core.ads.InterstitialAdService
 import com.layeredjigsaw.app.core.ads.RewardedAdService
 import com.layeredjigsaw.app.core.audio.AdaptiveAudioEngine
 import com.layeredjigsaw.app.core.logging.LogFileStore
@@ -45,11 +47,20 @@ class AppContainer(
         appContext = applicationContext
     )
 
-    val rewardedAdService: RewardedAdService = if (BuildConfig.DEBUG) {
-        FakeRewardedAdService()
-    } else {
-        AdMobRewardedAdServiceStub()
-    }
+    val adConsentManager: AdConsentManager = AdConsentManager()
+
+    val adPacingTracker: AdPacingTracker = AdPacingTracker(
+        dataStore = applicationContext.appPreferencesDataStore
+    )
+
+    val adManager: AdMobAdManager = AdMobAdManager(
+        appContext = applicationContext,
+        audioEngine = audioEngine,
+        pacingTracker = adPacingTracker
+    )
+
+    val rewardedAdService: RewardedAdService = adManager
+    val interstitialAdService: InterstitialAdService = adManager
 
     val progressRepository: ProgressRepository = DataStoreProgressRepository(
         dataStore = applicationContext.appPreferencesDataStore

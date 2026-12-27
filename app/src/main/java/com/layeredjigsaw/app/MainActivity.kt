@@ -57,6 +57,10 @@ class MainActivity : ComponentActivity() {
         }
 
         val appContainer = (application as LayeredJigsawApp).container
+        appContainer.adManager.attachActivity(this)
+        appContainer.adConsentManager.gatherConsent(this) {
+            appContainer.adManager.initializeSdk()
+        }
 
         setContent {
             val darkTheme = isSystemInDarkTheme()
@@ -87,6 +91,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    override fun onDestroy() {
+        (application as? LayeredJigsawApp)?.container?.adManager?.detachActivity(this)
+        super.onDestroy()
     }
 
     companion object {

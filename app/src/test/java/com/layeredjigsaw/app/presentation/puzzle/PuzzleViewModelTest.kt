@@ -124,7 +124,7 @@ class PuzzleViewModelTest {
 
         viewModel.handleIntent(PuzzleIntent.TriggerGhost)
         assertThat(viewModel.state.value.ghostActive).isTrue()
-        assertThat(viewModel.state.value.ghostCharges).isEqualTo(2)
+        assertThat(viewModel.state.value.ghostCharges).isEqualTo(1)
 
         advanceTimeBy(4_000L)
         assertThat(viewModel.state.value.ghostActive).isFalse()
@@ -256,30 +256,56 @@ class PuzzleViewModelTest {
     }
 
     @Test
-    fun `recharging assist increments charges only when reward is earned`() = runTest(testDispatcher) {
-        var nextAdResult: RewardedAdResult = RewardedAdResult.Dismissed
-        val viewModel = PuzzleViewModel(
-            levelId = "artist_1",
-            rank = DifficultyRank.BRONZE,
-            levelRepository = FakeLevelRepository(),
-            progressRepository = FakeProgressRepository(),
-            sessionRepository = FakeSessionRepository(),
-            useCases = useCases,
-            rewardedAdService = FakeRewardedAdService { nextAdResult },
-            seedProvider = { 42L }
-        )
-        advanceUntilIdle()
+    fun `recharging assist requires depleted charges enforces cap and rewards only when earned`() =
+        runTest(testDispatcher) {
+            var nextAdResult: RewardedAdResult = RewardedAdResult.Dismissed
+            val viewModel = PuzzleViewModel(
+                levelId = "artist_1",
+                rank = DifficultyRank.BRONZE,
+                levelRepository = FakeLevelRepository(),
+                progressRepository = FakeProgressRepository(),
+                sessionRepository = FakeSessionRepository(),
+                useCases = useCases,
+                rewardedAdService = FakeRewardedAdService { nextAdResult },
+                seedProvider = { 42L }
+            )
+            advanceUntilIdle()
+            viewModel.handleIntent(PuzzleIntent.InitializeBoard(600f, 600f, FullOpaqueAlphaMask))
+            advanceUntilIdle()
 
-        val initialGhost = viewModel.state.value.ghostCharges
-        viewModel.handleIntent(PuzzleIntent.RechargeAssist(AdPlacement.RECHARGE_GHOST))
-        advanceUntilIdle()
-        assertThat(viewModel.state.value.ghostCharges).isEqualTo(initialGhost)
+            // Deplete single Bronze aim charge
+            assertThat(viewModel.state.value.aimCharges).isEqualTo(1)
+            viewModel.handleIntent(PuzzleIntent.TriggerAim)
+            advanceTimeBy(4_500L)
+            assertThat(viewModel.state.value.aimCharges).isEqualTo(0)
+            assertThat(viewModel.state.value.canRechargeAim).isTrue()
 
-        nextAdResult = RewardedAdResult.RewardEarned
-        viewModel.handleIntent(PuzzleIntent.RechargeAssist(AdPlacement.RECHARGE_GHOST))
-        advanceUntilIdle()
-        assertThat(viewModel.state.value.ghostCharges).isEqualTo(initialGhost + 1)
-    }
+            // Confirmation dialog opens before ad playback
+            viewModel.handleIntent(PuzzleIntent.RequestRechargeAssist(AdPlacement.RECHARGE_AIM))
+            assertThat(viewModel.state.value.pendingRechargePlacement).isEqualTo(AdPlacement.RECHARGE_AIM)
+
+            // Dismissed ad grants nothing
+            viewModel.handleIntent(PuzzleIntent.RechargeAssist(AdPlacement.RECHARGE_AIM))
+            advanceUntilIdle()
+            assertThat(viewModel.state.value.pendingRechargePlacement).isNull()
+            assertThat(viewModel.state.value.aimCharges).isEqualTo(0)
+            assertThat(viewModel.state.value.aimRechargesUsed).isEqualTo(0)
+
+            // Earned reward grants +1 Aim on Bronze and exhausts the 1-recharge cap
+            nextAdResult = RewardedAdResult.RewardEarned
+            viewModel.handleIntent(PuzzleIntent.RechargeAssist(AdPlacement.RECHARGE_AIM))
+            advanceUntilIdle()
+            assertThat(viewModel.state.value.aimCharges).isEqualTo(1)
+            assertThat(viewModel.state.value.aimRechargesUsed).isEqualTo(1)
+
+            // Deplete again: cap reached -> cannot recharge a second time
+            viewModel.handleIntent(PuzzleIntent.TriggerAim)
+            advanceTimeBy(4_500L)
+            assertThat(viewModel.state.value.aimCharges).isEqualTo(0)
+            assertThat(viewModel.state.value.canRechargeAim).isFalse()
+            viewModel.handleIntent(PuzzleIntent.RequestRechargeAssist(AdPlacement.RECHARGE_AIM))
+            assertThat(viewModel.state.value.pendingRechargePlacement).isNull()
+        }
 
     @Test
     fun `debug complete puzzle immediately records rank and navigates to museum`() = runTest(testDispatcher) {

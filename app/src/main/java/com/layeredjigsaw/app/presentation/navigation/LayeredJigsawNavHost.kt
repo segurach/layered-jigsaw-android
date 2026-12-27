@@ -1,5 +1,6 @@
 package com.layeredjigsaw.app.presentation.navigation
 
+import androidx.activity.compose.LocalActivity
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -64,6 +65,9 @@ private fun NavGraphBuilder.charactersRoute(appContainer: AppContainer, navContr
     composable(ROUTE_CHARACTERS) {
         MenuMusicLifecycleEffect(appContainer)
         val scope = rememberCoroutineScope()
+        val activity = LocalActivity.current
+        val showPrivacyOptions by appContainer.adConsentManager.isPrivacyOptionsRequired
+            .collectAsStateWithLifecycle()
         val hasSeenTutorial by appContainer.tutorialPreferences.hasSeenTutorialFlow
             .collectAsStateWithLifecycle(initialValue = true)
         var isMuted by remember(appContainer.audioEngine) {
@@ -81,6 +85,12 @@ private fun NavGraphBuilder.charactersRoute(appContainer: AppContainer, navContr
             viewModel = viewModel,
             isMuted = isMuted,
             showTutorialInitially = !hasSeenTutorial,
+            showPrivacyOptions = showPrivacyOptions,
+            onOpenPrivacyOptions = {
+                if (activity != null) {
+                    appContainer.adConsentManager.showPrivacyOptionsForm(activity)
+                }
+            },
             onToggleMute = {
                 val next = !isMuted
                 isMuted = next
@@ -155,7 +165,9 @@ private fun NavGraphBuilder.puzzleRoute(appContainer: AppContainer, navControlle
                 progressRepository = appContainer.progressRepository,
                 sessionRepository = appContainer.sessionRepository,
                 useCases = useCases,
-                rewardedAdService = appContainer.rewardedAdService
+                rewardedAdService = appContainer.rewardedAdService,
+                onPuzzleStarted = appContainer.adPacingTracker::onPuzzleStarted,
+                onPuzzleCompleted = appContainer.adPacingTracker::onPuzzleCompleted
             )
         )
         PuzzleScreen(
@@ -196,14 +208,30 @@ private fun NavGraphBuilder.museumRoute(appContainer: AppContainer, navControlle
                 completedRank = completedRank
             )
         )
+        val scope = rememberCoroutineScope()
+        var isExitingMuseum by remember { mutableStateOf(false) }
         MuseumScreen(
             viewModel = viewModel,
             onNavigateToNextLevel = { nextLevelId, rank ->
-                navController.navigate("puzzle/$nextLevelId/${rank.name}") {
-                    popUpTo(ROUTE_MUSEUM) { inclusive = true }
+                if (!isExitingMuseum) {
+                    isExitingMuseum = true
+                    scope.launch {
+                        appContainer.interstitialAdService.showMuseumExitInterstitialIfEligible()
+                        navController.navigate("puzzle/$nextLevelId/${rank.name}") {
+                            popUpTo(ROUTE_MUSEUM) { inclusive = true }
+                        }
+                    }
                 }
             },
-            onNavigateToGallery = { navController.popBackStack() }
+            onNavigateToGallery = {
+                if (!isExitingMuseum) {
+                    isExitingMuseum = true
+                    scope.launch {
+                        appContainer.interstitialAdService.showMuseumExitInterstitialIfEligible()
+                        navController.popBackStack()
+                    }
+                }
+            }
         )
     }
 }

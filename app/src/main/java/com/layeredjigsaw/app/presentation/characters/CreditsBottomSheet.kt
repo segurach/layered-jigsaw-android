@@ -18,6 +18,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -57,7 +58,11 @@ private val MUSIC_CREDITS = listOf(
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun CreditsBottomSheet(onDismiss: () -> Unit) {
+fun CreditsBottomSheet(
+    showPrivacyOptions: Boolean = false,
+    onOpenPrivacyOptions: () -> Unit = {},
+    onDismiss: () -> Unit
+) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val extendedColors = LayeredJigsawTheme.extendedColors
     val context = LocalContext.current
@@ -109,6 +114,15 @@ fun CreditsBottomSheet(onDismiss: () -> Unit) {
                 textAlign = TextAlign.Center,
                 modifier = Modifier.fillMaxWidth()
             )
+
+            if (showPrivacyOptions) {
+                OutlinedButton(
+                    onClick = onOpenPrivacyOptions,
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Text(text = stringResource(id = R.string.credits_privacy_options))
+                }
+            }
         }
     }
 }

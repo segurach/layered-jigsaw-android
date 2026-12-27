@@ -57,6 +57,12 @@
     <string name="puzzle_assist_aim">Aim assist</string>
     <string name="puzzle_assist_reset_view">Reset view</string>
     <string name="puzzle_assist_recharge">Recharge via video</string>
+    <string name="puzzle_assist_exhausted">Recharge limit reached</string>
+    <string name="puzzle_recharge_title">Recharge %1$s?</string>
+    <string name="puzzle_recharge_message">Watch a short video to gain +%1$d charge(s) on this artwork (%2$d recharge(s) left).</string>
+    <string name="puzzle_recharge_watch">Watch video</string>
+    <string name="puzzle_recharge_later">Later</string>
+    <string name="puzzle_ad_unavailable">Video ad is currently unavailable offline.</string>
     <string name="puzzle_hud_lock">Pin controls</string>
     <string name="puzzle_hud_unlock">Auto-hide controls</string>
     <string name="puzzle_hud_show">Show controls</string>
@@ -99,6 +105,7 @@
     <string name="credits_music_japan_role">Sketchbook — Voyage to Japan</string>
     <string name="credits_music_attribution">By %1$s · Pixabay</string>
     <string name="credits_music_license_note">All music tracks are licensed under the Pixabay Content License (no Content ID).</string>
+    <string name="credits_privacy_options">Ad Privacy Preferences</string>
 
     <!-- Tutorial / How to Play -->
     <string name="tutorial_button">How to play</string>

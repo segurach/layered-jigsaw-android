@@ -57,6 +57,12 @@
     <string name="puzzle_assist_aim">Guide de visée</string>
     <string name="puzzle_assist_reset_view">Recentrer la vue</string>
     <string name="puzzle_assist_recharge">Recharger via vidéo</string>
+    <string name="puzzle_assist_exhausted">Limite de recharges atteinte</string>
+    <string name="puzzle_recharge_title">Recharger %1$s ?</string>
+    <string name="puzzle_recharge_message">Regardez une courte vidéo pour obtenir +%1$d charge(s) sur ce tableau (%2$d recharge(s) restante(s)).</string>
+    <string name="puzzle_recharge_watch">Regarder la vidéo</string>
+    <string name="puzzle_recharge_later">Plus tard</string>
+    <string name="puzzle_ad_unavailable">Vidéo indisponible hors connexion pour le moment.</string>
     <string name="puzzle_hud_lock">Épingler les contrôles</string>
     <string name="puzzle_hud_unlock">Masquage auto des contrôles</string>
     <string name="puzzle_hud_show">Afficher les contrôles</string>
@@ -99,6 +105,7 @@
     <string name="credits_music_japan_role">Carnet — Voyage au Japon</string>
     <string name="credits_music_attribution">Par %1$s · Pixabay</string>
     <string name="credits_music_license_note">Toutes les musiques sont diffusées sous licence Pixabay (sans Content ID).</string>
+    <string name="credits_privacy_options">Préférences de confidentialité (Pub)</string>
 
     <!-- Tutoriel / Comment jouer -->
     <string name="tutorial_button">Comment jouer</string>

@@ -15,8 +15,8 @@ import com.layeredjigsaw.app.domain.model.LayerId
 import com.layeredjigsaw.app.domain.model.LevelDefinition
 import com.layeredjigsaw.app.domain.model.LevelProgress
 import com.layeredjigsaw.app.domain.model.PieceLocation
-import com.layeredjigsaw.app.domain.model.SavedPieceState
-import com.layeredjigsaw.app.domain.model.SavedPuzzleSession
+import com.layeredjigsaw.app.domain.policy.AssistQuotaPolicy
+import com.layeredjigsaw.app.domain.policy.AssistType
 import com.layeredjigsaw.app.domain.repository.LevelRepository
 import com.layeredjigsaw.app.domain.repository.ProgressRepository
 import com.layeredjigsaw.app.domain.repository.SessionRepository
@@ -44,7 +44,7 @@ data class PuzzleUseCases(
     val computeUnlockStatus: ComputeUnlockStatusUseCase
 )
 
-@Suppress("TooManyFunctions")
+@Suppress("TooManyFunctions", "LongParameterList")
 class PuzzleViewModel(
     private val levelId: String,
     private val rank: DifficultyRank,
@@ -53,11 +53,20 @@ class PuzzleViewModel(
     private val sessionRepository: SessionRepository,
     private val useCases: PuzzleUseCases,
     private val rewardedAdService: RewardedAdService? = null,
+    private val onPuzzleStarted: () -> Unit = {},
+    private val onPuzzleCompleted: suspend () -> Unit = {},
     private val seedProvider: () -> Long = System::currentTimeMillis,
     private val clockMillis: () -> Long = System::currentTimeMillis
 ) : ViewModel() {
 
-    private val _state = MutableStateFlow(PuzzleState(isLoading = true, rank = rank))
+    private val _state = MutableStateFlow(
+        PuzzleState(
+            isLoading = true,
+            rank = rank,
+            ghostCharges = AssistQuotaPolicy.initialCharges(AssistType.GHOST, rank),
+            aimCharges = AssistQuotaPolicy.initialCharges(AssistType.AIM, rank)
+        )
+    )
     val state: StateFlow<PuzzleState> = _state.asStateFlow()
 
     private val _events = Channel<PuzzleEvent>(Channel.BUFFERED)
@@ -96,7 +105,15 @@ class PuzzleViewModel(
         when (intent) {
             PuzzleIntent.TriggerGhost -> onTriggerGhost()
             PuzzleIntent.TriggerAim -> onTriggerAim()
+            is PuzzleIntent.RequestRechargeAssist -> onRequestRechargeAssist(intent.placement)
+            PuzzleIntent.DismissRechargeDialog -> _state.update { it.copy(pendingRechargePlacement = null) }
             is PuzzleIntent.RechargeAssist -> onRechargeAssist(intent.placement)
+            else -> handleSessionIntent(intent)
+        }
+    }
+
+    private fun handleSessionIntent(intent: PuzzleIntent) {
+        when (intent) {
             PuzzleIntent.ResetCameraView -> {
                 emitEvent(PuzzleEvent.ResetCameraView)
                 revealHudTemporarily()
@@ -143,7 +160,7 @@ class PuzzleViewModel(
                 alphaMask = alphaMask
             )
             val restoredPuzzle = if (matchingSession != null) {
-                applySavedSession(generated, matchingSession)
+                PuzzleSessionMapper.applySavedSession(generated, matchingSession)
             } else {
                 generated
             }
@@ -153,10 +170,15 @@ class PuzzleViewModel(
                     puzzle = restoredPuzzle,
                     boardWidth = boardWidth,
                     boardHeight = boardHeight,
-                    ghostCharges = matchingSession?.ghostCharges ?: PuzzleState.DEFAULT_ASSIST_CHARGES,
-                    aimCharges = matchingSession?.aimCharges ?: PuzzleState.DEFAULT_ASSIST_CHARGES
+                    ghostCharges = matchingSession?.ghostCharges
+                        ?: AssistQuotaPolicy.initialCharges(AssistType.GHOST, rank),
+                    ghostRechargesUsed = matchingSession?.ghostRechargesUsed ?: 0,
+                    aimCharges = matchingSession?.aimCharges
+                        ?: AssistQuotaPolicy.initialCharges(AssistType.AIM, rank),
+                    aimRechargesUsed = matchingSession?.aimRechargesUsed ?: 0
                 )
             }
+            onPuzzleStarted()
         }
     }
 
@@ -366,6 +388,7 @@ class PuzzleViewModel(
                 newlyUnlockedLevelIds = newlyUnlocked
             )
             sessionRepository.clearSession()
+            onPuzzleCompleted()
             emitEvent(PuzzleEvent.NavigateToMuseum(levelId, rank))
         }
     }
@@ -425,18 +448,52 @@ class PuzzleViewModel(
         }
     }
 
+    private fun onRequestRechargeAssist(placement: AdPlacement) {
+        val current = _state.value
+        val eligible = when (placement) {
+            AdPlacement.RECHARGE_GHOST -> current.canRechargeGhost
+            AdPlacement.RECHARGE_AIM -> current.canRechargeAim
+        }
+        if (eligible && !current.isLoadingRewardedAd) {
+            hudAutoHideJob?.cancel()
+            _state.update { it.copy(pendingRechargePlacement = placement, hudVisible = true) }
+        }
+    }
+
     private fun onRechargeAssist(placement: AdPlacement) {
         val service = rewardedAdService ?: return
+        val current = _state.value
+        val assistType = if (placement == AdPlacement.RECHARGE_GHOST) AssistType.GHOST else AssistType.AIM
+        val eligible = when (assistType) {
+            AssistType.GHOST -> current.canRechargeGhost
+            AssistType.AIM -> current.canRechargeAim
+        }
+        _state.update { it.copy(pendingRechargePlacement = null) }
+        if (!eligible || current.isLoadingRewardedAd) return
+
         viewModelScope.launch {
+            _state.update { it.copy(isLoadingRewardedAd = true) }
             val result = service.showRewardedAd(placement)
-            if (result is RewardedAdResult.RewardEarned) {
-                _state.update { state ->
-                    when (placement) {
-                        AdPlacement.RECHARGE_GHOST -> state.copy(ghostCharges = state.ghostCharges + 1)
-                        AdPlacement.RECHARGE_AIM -> state.copy(aimCharges = state.aimCharges + 1)
+            _state.update { it.copy(isLoadingRewardedAd = false) }
+            when (result) {
+                RewardedAdResult.RewardEarned -> {
+                    val bonus = AssistQuotaPolicy.rechargeAmount(assistType, rank)
+                    _state.update { state ->
+                        when (assistType) {
+                            AssistType.GHOST -> state.copy(
+                                ghostCharges = state.ghostCharges + bonus,
+                                ghostRechargesUsed = state.ghostRechargesUsed + 1
+                            )
+                            AssistType.AIM -> state.copy(
+                                aimCharges = state.aimCharges + bonus,
+                                aimRechargesUsed = state.aimRechargesUsed + 1
+                            )
+                        }
                     }
+                    scheduleAutoSave()
                 }
-                scheduleAutoSave()
+                is RewardedAdResult.Unavailable -> emitEvent(PuzzleEvent.ShowAdUnavailable)
+                RewardedAdResult.Dismissed -> Unit
             }
         }
     }
@@ -479,7 +536,8 @@ class PuzzleViewModel(
         hudAutoHideJob?.cancel()
         hudAutoHideJob = viewModelScope.launch {
             delay(HUD_AUTO_HIDE_MS)
-            if (!_state.value.hudLocked && !_state.value.showRetryDialog) {
+            val current = _state.value
+            if (!current.hudLocked && !current.showRetryDialog && current.pendingRechargePlacement == null) {
                 _state.update { it.copy(hudVisible = false) }
             }
         }
@@ -517,11 +575,14 @@ class PuzzleViewModel(
                 draggedClusterId = null,
                 lastTouchedPieceId = null,
                 ghostActive = false,
-                ghostCharges = PuzzleState.DEFAULT_ASSIST_CHARGES,
+                ghostCharges = AssistQuotaPolicy.initialCharges(AssistType.GHOST, rank),
+                ghostRechargesUsed = 0,
                 aimActive = false,
                 aimPieceId = null,
                 aimHighlightDeck = false,
-                aimCharges = PuzzleState.DEFAULT_ASSIST_CHARGES,
+                aimCharges = AssistQuotaPolicy.initialCharges(AssistType.AIM, rank),
+                aimRechargesUsed = 0,
+                pendingRechargePlacement = null,
                 hudVisible = true,
                 revealedLayerBanner = null,
                 showRetryDialog = false,
@@ -529,6 +590,7 @@ class PuzzleViewModel(
                 rejectionBounces = emptyList()
             )
         }
+        onPuzzleStarted()
         viewModelScope.launch {
             sessionRepository.clearSession()
         }
@@ -563,55 +625,15 @@ class PuzzleViewModel(
             delay(AUTO_SAVE_DEBOUNCE_MS)
             val current = _state.value
             val puzzle = current.puzzle ?: return@launch
-            val savedPieces = puzzle.layers.values.flatMap { layer ->
-                layer.pieces
-                    .filter { it.location != PieceLocation.IN_DECK }
-                    .map { piece ->
-                        SavedPieceState(
-                            pieceId = piece.id,
-                            x = piece.currentPosition.x,
-                            y = piece.currentPosition.y,
-                            location = piece.location,
-                            clusterId = piece.clusterId
-                        )
-                    }
-            }
             sessionRepository.saveSession(
-                SavedPuzzleSession(
+                PuzzleSessionMapper.buildSession(
                     levelId = levelId,
                     rank = rank,
-                    seed = puzzle.seed,
-                    activeLayer = puzzle.activeLayer,
-                    ghostCharges = current.ghostCharges,
-                    aimCharges = current.aimCharges,
-                    autoZoomEnabled = false,
-                    placedPieces = savedPieces
+                    state = current,
+                    puzzle = puzzle
                 )
             )
         }
-    }
-
-    private fun applySavedSession(generated: GeneratedPuzzle, saved: SavedPuzzleSession): GeneratedPuzzle {
-        val savedById = saved.placedPieces.associateBy { it.pieceId }
-        val restoredLayers = generated.layers.mapValues { (_, layer) ->
-            val updatedPieces = layer.pieces.map { piece ->
-                val restored = savedById[piece.id]
-                if (restored != null) {
-                    piece.copy(
-                        currentPosition = BoardPoint(restored.x, restored.y),
-                        location = restored.location,
-                        clusterId = restored.clusterId
-                    )
-                } else {
-                    piece
-                }
-            }
-            val remainingDeck = layer.deckPieceIds.filterNot { it in savedById }
-            val completed = remainingDeck.isEmpty() && updatedPieces.all { it.location == PieceLocation.LOCKED }
-            layer.copy(pieces = updatedPieces, deckPieceIds = remainingDeck, isCompleted = completed)
-        }
-        val activeLayer = LayerId.entries.firstOrNull { restoredLayers[it]?.isCompleted == false } ?: LayerId.FRONT
-        return generated.copy(layers = restoredLayers, activeLayer = activeLayer)
     }
 
     private fun emitEvent(event: PuzzleEvent) {
@@ -629,6 +651,7 @@ class PuzzleViewModel(
         private const val MAX_ACTIVE_BURSTS = 12
         private const val MAX_ACTIVE_BOUNCES = 8
 
+        @Suppress("LongParameterList")
         fun factory(
             levelId: String,
             rank: DifficultyRank,
@@ -636,7 +659,9 @@ class PuzzleViewModel(
             progressRepository: ProgressRepository,
             sessionRepository: SessionRepository,
             useCases: PuzzleUseCases,
-            rewardedAdService: RewardedAdService? = null
+            rewardedAdService: RewardedAdService? = null,
+            onPuzzleStarted: () -> Unit = {},
+            onPuzzleCompleted: suspend () -> Unit = {}
         ): ViewModelProvider.Factory = object : ViewModelProvider.Factory {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T = PuzzleViewModel(
@@ -646,7 +671,9 @@ class PuzzleViewModel(
                 progressRepository = progressRepository,
                 sessionRepository = sessionRepository,
                 useCases = useCases,
-                rewardedAdService = rewardedAdService
+                rewardedAdService = rewardedAdService,
+                onPuzzleStarted = onPuzzleStarted,
+                onPuzzleCompleted = onPuzzleCompleted
             ) as T
         }
     }

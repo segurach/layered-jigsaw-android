@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -32,12 +34,15 @@ import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.core.ads.AdPlacement
 import com.layeredjigsaw.app.core.audio.AdaptiveAudioEngine
 import com.layeredjigsaw.app.core.audio.SoundEffect
 import com.layeredjigsaw.app.core.ui.theme.PaperCream
@@ -75,6 +80,8 @@ fun PuzzleScreen(
     val state by viewModel.state.collectAsStateWithLifecycle()
     val camera = remember { CameraTransformState() }
     val insets = rememberBoardViewportInsets()
+    val snackbarHostState = remember { SnackbarHostState() }
+    val adUnavailableText = stringResource(id = R.string.puzzle_ad_unavailable)
     var layerBitmaps by remember { mutableStateOf<Map<LayerId, ImageBitmap>>(emptyMap()) }
     var viewportSize by remember { mutableStateOf(IntSize.Zero) }
     var cameraFitted by remember { mutableStateOf(false) }
@@ -91,22 +98,14 @@ fun PuzzleScreen(
         }
     }
 
-    LaunchedEffect(viewportSize, state.boardWidth, state.boardHeight, state.isLoading, state.rank) {
-        val ready = !state.isLoading && !cameraFitted
-        val hasSize = viewportSize.width > 0 && viewportSize.height > 0
-        if (ready && hasSize) {
-            camera.fitBoard(
-                viewportWidth = viewportSize.width.toFloat(),
-                viewportHeight = viewportSize.height.toFloat(),
-                boardWidth = state.boardWidth,
-                boardHeight = state.boardHeight,
-                gridSize = state.rank.gridSize,
-                topInsetPx = insets.topPx,
-                bottomInsetPx = insets.bottomPx
-            )
-            cameraFitted = true
-        }
-    }
+    PuzzleAutoFitCameraEffect(
+        state = state,
+        viewportSize = viewportSize,
+        cameraFitted = cameraFitted,
+        camera = camera,
+        insets = insets,
+        onFitted = { cameraFitted = true }
+    )
 
     PuzzleAudioLifecycleEffect(audioEngine, state.puzzle?.activeLayer?.index ?: 0)
     PuzzleEventEffect(
@@ -116,6 +115,7 @@ fun PuzzleScreen(
         stateProvider = { state },
         viewportProvider = { viewportSize },
         insets = insets,
+        onShowAdUnavailable = { snackbarHostState.showSnackbar(adUnavailableText) },
         onNavigateBack = onNavigateBack,
         onNavigateToMuseum = onNavigateToMuseum
     )
@@ -146,12 +146,69 @@ fun PuzzleScreen(
                 onIntent = viewModel::handleIntent
             )
         }
+
+        SnackbarHost(
+            hostState = snackbarHostState,
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .statusBarsPadding()
+                .padding(top = BOARD_TOP_INSET)
+        )
     }
 
+    PuzzleScreenDialogs(state = state, onIntent = viewModel::handleIntent)
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun PuzzleAutoFitCameraEffect(
+    state: PuzzleState,
+    viewportSize: IntSize,
+    cameraFitted: Boolean,
+    camera: CameraTransformState,
+    insets: BoardViewportInsets,
+    onFitted: () -> Unit
+) {
+    LaunchedEffect(viewportSize, state.boardWidth, state.boardHeight, state.isLoading, state.rank) {
+        val ready = !state.isLoading && !cameraFitted
+        val hasSize = viewportSize.width > 0 && viewportSize.height > 0
+        if (ready && hasSize) {
+            camera.fitBoard(
+                viewportWidth = viewportSize.width.toFloat(),
+                viewportHeight = viewportSize.height.toFloat(),
+                boardWidth = state.boardWidth,
+                boardHeight = state.boardHeight,
+                gridSize = state.rank.gridSize,
+                topInsetPx = insets.topPx,
+                bottomInsetPx = insets.bottomPx
+            )
+            onFitted()
+        }
+    }
+}
+
+@Composable
+private fun PuzzleScreenDialogs(state: PuzzleState, onIntent: (PuzzleIntent) -> Unit) {
     if (state.showRetryDialog) {
         PuzzleRetryDialog(
-            onDismiss = { viewModel.handleIntent(PuzzleIntent.DismissRetry) },
-            onConfirm = { viewModel.handleIntent(PuzzleIntent.ConfirmRetry) }
+            onDismiss = { onIntent(PuzzleIntent.DismissRetry) },
+            onConfirm = { onIntent(PuzzleIntent.ConfirmRetry) }
+        )
+    }
+
+    val pendingPlacement = state.pendingRechargePlacement
+    if (pendingPlacement != null) {
+        val rechargesUsed = if (pendingPlacement == AdPlacement.RECHARGE_GHOST) {
+            state.ghostRechargesUsed
+        } else {
+            state.aimRechargesUsed
+        }
+        PuzzleRechargeAssistDialog(
+            placement = pendingPlacement,
+            rank = state.rank,
+            rechargesUsed = rechargesUsed,
+            onDismiss = { onIntent(PuzzleIntent.DismissRechargeDialog) },
+            onConfirmWatch = { onIntent(PuzzleIntent.RechargeAssist(pendingPlacement)) }
         )
     }
 }
@@ -180,6 +237,7 @@ private fun PuzzleAudioLifecycleEffect(audioEngine: AdaptiveAudioEngine, activeL
     }
 }
 
+@Suppress("LongParameterList")
 @Composable
 private fun PuzzleEventEffect(
     viewModel: PuzzleViewModel,
@@ -188,6 +246,7 @@ private fun PuzzleEventEffect(
     stateProvider: () -> PuzzleState,
     viewportProvider: () -> IntSize,
     insets: BoardViewportInsets,
+    onShowAdUnavailable: suspend () -> Unit,
     onNavigateBack: () -> Unit,
     onNavigateToMuseum: (String, com.layeredjigsaw.app.domain.model.DifficultyRank) -> Unit
 ) {
@@ -229,6 +288,7 @@ private fun PuzzleEventEffect(
                         )
                     }
                 }
+                PuzzleEvent.ShowAdUnavailable -> onShowAdUnavailable()
                 is PuzzleEvent.FocusCameraOnPoint -> {
                     val viewport = viewportProvider()
                     val current = stateProvider()
@@ -418,7 +478,7 @@ private fun PuzzleBottomDock(
                 onTriggerGhost = {
                     audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
                     val intent = if (state.ghostCharges <= 0) {
-                        PuzzleIntent.RechargeAssist(com.layeredjigsaw.app.core.ads.AdPlacement.RECHARGE_GHOST)
+                        PuzzleIntent.RequestRechargeAssist(AdPlacement.RECHARGE_GHOST)
                     } else {
                         PuzzleIntent.TriggerGhost
                     }
@@ -427,7 +487,7 @@ private fun PuzzleBottomDock(
                 onTriggerAim = {
                     audioEngine.playSfx(SoundEffect.UI, varyPitch = false)
                     val intent = if (state.aimCharges <= 0) {
-                        PuzzleIntent.RechargeAssist(com.layeredjigsaw.app.core.ads.AdPlacement.RECHARGE_AIM)
+                        PuzzleIntent.RequestRechargeAssist(AdPlacement.RECHARGE_AIM)
                     } else {
                         PuzzleIntent.TriggerAim
                     }

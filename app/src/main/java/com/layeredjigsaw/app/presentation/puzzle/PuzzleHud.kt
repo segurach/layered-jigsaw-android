@@ -30,7 +30,11 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.layeredjigsaw.app.BuildConfig
 import com.layeredjigsaw.app.R
+import com.layeredjigsaw.app.core.ads.AdPlacement
 import com.layeredjigsaw.app.core.ui.theme.LayeredJigsawTheme
+import com.layeredjigsaw.app.domain.model.DifficultyRank
+import com.layeredjigsaw.app.domain.policy.AssistQuotaPolicy
+import com.layeredjigsaw.app.domain.policy.AssistType
 
 @Composable
 fun PuzzleTopHud(
@@ -179,26 +183,22 @@ fun PuzzleAssistBar(
             horizontalArrangement = Arrangement.spacedBy(12.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            val ghostCanRecharge = state.ghostCharges <= 0 && !state.ghostActive
-            val aimCanRecharge = state.aimCharges <= 0 && !state.aimActive
-            AssistActionChip(
+            AssistChargeChip(
                 iconRes = R.drawable.ic_hud_ghost,
-                contentDescription = stringResource(
-                    id = if (ghostCanRecharge) R.string.puzzle_assist_recharge else R.string.puzzle_assist_ghost
-                ),
-                badgeText = if (ghostCanRecharge) "+" else state.ghostCharges.toString(),
+                defaultLabelRes = R.string.puzzle_assist_ghost,
+                charges = state.ghostCharges,
                 isActive = state.ghostActive,
-                enabled = !state.ghostActive,
+                canRecharge = state.canRechargeGhost,
+                isLoadingAd = state.isLoadingRewardedAd,
                 onClick = onTriggerGhost
             )
-            AssistActionChip(
+            AssistChargeChip(
                 iconRes = R.drawable.ic_hud_aim,
-                contentDescription = stringResource(
-                    id = if (aimCanRecharge) R.string.puzzle_assist_recharge else R.string.puzzle_assist_aim
-                ),
-                badgeText = if (aimCanRecharge) "+" else state.aimCharges.toString(),
+                defaultLabelRes = R.string.puzzle_assist_aim,
+                charges = state.aimCharges,
                 isActive = state.aimActive,
-                enabled = !state.aimActive,
+                canRecharge = state.canRechargeAim,
+                isLoadingAd = state.isLoadingRewardedAd,
                 onClick = onTriggerAim
             )
             AssistActionChip(
@@ -211,6 +211,34 @@ fun PuzzleAssistBar(
             )
         }
     }
+}
+
+@Suppress("LongParameterList")
+@Composable
+private fun AssistChargeChip(
+    @DrawableRes iconRes: Int,
+    defaultLabelRes: Int,
+    charges: Int,
+    isActive: Boolean,
+    canRecharge: Boolean,
+    isLoadingAd: Boolean,
+    onClick: () -> Unit
+) {
+    val showRecharge = canRecharge && !isActive
+    val enabled = !isActive && !isLoadingAd && (charges > 0 || canRecharge)
+    val labelRes = when {
+        showRecharge -> R.string.puzzle_assist_recharge
+        charges <= 0 -> R.string.puzzle_assist_exhausted
+        else -> defaultLabelRes
+    }
+    AssistActionChip(
+        iconRes = iconRes,
+        contentDescription = stringResource(id = labelRes),
+        badgeText = if (showRecharge) "+" else charges.toString(),
+        isActive = isActive,
+        enabled = enabled,
+        onClick = onClick
+    )
 }
 
 @Composable
@@ -253,7 +281,11 @@ private fun AssistActionChip(
                 Text(
                     text = badgeText,
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = if (enabled || isActive) {
+                        MaterialTheme.colorScheme.onSurface
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)
+                    }
                 )
             }
         }
@@ -308,6 +340,46 @@ fun PuzzleRetryDialog(onDismiss: () -> Unit, onConfirm: () -> Unit) {
         dismissButton = {
             TextButton(onClick = onDismiss) {
                 Text(text = stringResource(id = R.string.action_cancel))
+            }
+        }
+    )
+}
+
+@Composable
+fun PuzzleRechargeAssistDialog(
+    placement: AdPlacement,
+    rank: DifficultyRank,
+    rechargesUsed: Int,
+    onDismiss: () -> Unit,
+    onConfirmWatch: () -> Unit
+) {
+    val assistType = if (placement == AdPlacement.RECHARGE_GHOST) AssistType.GHOST else AssistType.AIM
+    val assistLabel = stringResource(
+        id = if (assistType == AssistType.GHOST) R.string.puzzle_assist_ghost else R.string.puzzle_assist_aim
+    )
+    val bonusCharges = AssistQuotaPolicy.rechargeAmount(assistType, rank)
+    val remainingRecharges = (AssistQuotaPolicy.maxRecharges(assistType) - rechargesUsed).coerceAtLeast(1)
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(text = stringResource(id = R.string.puzzle_recharge_title, assistLabel)) },
+        text = {
+            Text(
+                text = stringResource(
+                    id = R.string.puzzle_recharge_message,
+                    bonusCharges,
+                    remainingRecharges
+                )
+            )
+        },
+        confirmButton = {
+            TextButton(onClick = onConfirmWatch) {
+                Text(text = stringResource(id = R.string.puzzle_recharge_watch))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text(text = stringResource(id = R.string.puzzle_recharge_later))
             }
         }
     )

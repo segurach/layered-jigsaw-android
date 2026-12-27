@@ -23,6 +23,10 @@ interface RewardedAdService {
     suspend fun showRewardedAd(placement: AdPlacement): RewardedAdResult
 }
 
+interface InterstitialAdService {
+    suspend fun showMuseumExitInterstitialIfEligible(): Boolean
+}
+
 class FakeRewardedAdService(
     private val nextResult: () -> RewardedAdResult = { RewardedAdResult.RewardEarned }
 ) : RewardedAdService {
@@ -32,6 +36,12 @@ class FakeRewardedAdService(
         Timber.d("FakeRewardedAdService.showRewardedAd(placement=%s)", placement)
         return nextResult()
     }
+}
+
+class FakeInterstitialAdService(
+    private val shouldShow: Boolean = false
+) : InterstitialAdService {
+    override suspend fun showMuseumExitInterstitialIfEligible(): Boolean = shouldShow
 }
 
 class AdMobRewardedAdServiceStub : RewardedAdService {
